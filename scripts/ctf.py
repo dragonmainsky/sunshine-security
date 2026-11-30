@@ -593,6 +593,63 @@ def cmd_doctor(a):
     return 1 if fails else 0
 
 
+def cmd_ctfd(a):
+    try:
+        import ctfd_client
+    except ImportError as e:
+        print("[!] CTFd module unavailable: %s" % e, file=sys.stderr)
+        return 2
+    action = a.ctfd_cmd
+    try:
+        if action == "configure":
+            path = ctfd_client.save_config(a.url, a.token)
+            print("[ok] CTFd configured: %s" % path)
+            return 0
+        cfg = ctfd_client.load_config()
+    except FileNotFoundError:
+        print("[!] CTFd is not configured (run: ctfd configure)", file=sys.stderr)
+        return 2
+    except (OSError, ValueError) as e:
+        print("[!] %s" % e, file=sys.stderr)
+        return 2
+    try:
+        if action == "status":
+            print("url: %s" % cfg["url"])
+            print("token: stored")
+            return 0
+        if action == "list":
+            rows = ctfd_client.list_challenges(cfg)
+            if a.json:
+                print(json.dumps({"challenges": rows}, ensure_ascii=False))
+                return 0
+            for row in rows:
+                print("%s  %s  %s  %s" % (
+                    row.get("id", ""), row.get("name", ""),
+                    row.get("category", ""), row.get("value", "")))
+            return 0
+        if action == "download":
+            saved = ctfd_client.download_challenge_files(
+                cfg, a.id, Path(a.dest))
+            print("[ok] saved %d files -> %s" % (len(saved), Path(a.dest).resolve()))
+            return 0
+        if action == "submit":
+            if not a.yes:
+                print("[!] submit requires --yes (or interactive confirmation)",
+                      file=sys.stderr)
+                return 2
+            data = ctfd_client.submit_flag(cfg, a.id, a.flag)
+            print("[ok] submitted")
+            status = data.get("status") if isinstance(data, dict) else None
+            if status:
+                print("status: %s" % status)
+            return 0
+    except ctfd_client.CTFdError as e:
+        print("[!] %s" % e, file=sys.stderr)
+        return 2
+    print("[!] unknown ctfd command", file=sys.stderr)
+    return 2
+
+
 def cmd_version(a):
     print(VERSION)
     return 0
@@ -731,6 +788,27 @@ def main(argv=None):
     q.set_defaults(fn=cmd_library)
     q = lib.add_parser("status", help="show private reference status")
     q.set_defaults(fn=cmd_library)
+
+    p = sub.add_parser("ctfd", help="opt-in CTFd API client")
+    ctfd = p.add_subparsers(dest="ctfd_cmd", required=True)
+    q = ctfd.add_parser("configure", help="store URL and API token")
+    q.add_argument("--url", required=True)
+    q.add_argument("--token", required=True)
+    q.set_defaults(fn=cmd_ctfd)
+    q = ctfd.add_parser("status", help="show configured CTFd")
+    q.set_defaults(fn=cmd_ctfd)
+    q = ctfd.add_parser("list", help="list challenges")
+    q.add_argument("--json", action="store_true")
+    q.set_defaults(fn=cmd_ctfd)
+    q = ctfd.add_parser("download", help="download challenge files")
+    q.add_argument("--id", type=int, required=True)
+    q.add_argument("--dest", required=True)
+    q.set_defaults(fn=cmd_ctfd)
+    q = ctfd.add_parser("submit", help="submit a flag after confirmation")
+    q.add_argument("--id", type=int, required=True)
+    q.add_argument("--flag", required=True)
+    q.add_argument("--yes", action="store_true")
+    q.set_defaults(fn=cmd_ctfd)
 
     p = sub.add_parser("version", help="print the skill version")
     p.set_defaults(fn=cmd_version)

@@ -72,8 +72,15 @@ class DocsTests(unittest.TestCase):
     def test_no_removed_features_in_references(self):
         for path in (ROOT / "references").rglob("*.md"):
             text = path.read_text(encoding="utf-8")
-            for word in ("CTFd", "fetch_ctf", "submit_flag", "TRAINING.md"):
+            for word in ("fetch_ctf", "submit_flag", "TRAINING.md"):
                 self.assertNotIn(word, text, str(path))
+
+    def test_ctfd_is_opt_in(self):
+        self.assertIn("ctfd", self.text.lower())
+        self.assertIn("token", self.text.lower())
+        readme = (ROOT / "README.md").read_text(encoding="utf-8").lower()
+        self.assertIn("ctfd", readme)
+        self.assertIn("ยืนยัน", readme)
 
     def test_operating_loop_documents_lesson_capture(self):
         text = (ROOT / "references" / "operating-loop.md").read_text(

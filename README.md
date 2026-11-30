@@ -106,6 +106,22 @@ python <skill-dir>/scripts/ctf.py flag --challenge ./challenges/001_login --valu
 python <skill-dir>/scripts/ctf.py writeup --challenge ./challenges/001_login
 ```
 
+## CTFd (opt-in)
+
+CTFd ไม่ทำงานอัตโนมัติ; ต้องตั้งค่าและยืนยันก่อนทุกครั้ง:
+
+```bash
+python <skill-dir>/scripts/ctf.py ctfd configure --url "https://ctf.example.com" --token "ctfd_..."
+python <skill-dir>/scripts/ctf.py ctfd list
+python <skill-dir>/scripts/ctf.py ctfd download --id 1 --dest ./challenge-files
+python <skill-dir>/scripts/ctf.py ctfd submit --id 1 --flag '<flag>' --yes
+```
+
+- ใช้ API token เท่านั้น; ไม่มี username/password login
+- `submit` ต้องใส่ `--yes` หรือยืนยันแบบ interactive; ไม่ auto-submit
+- ไม่พิมพ์ token หรือ flag ลง output
+- เก็บ config ที่ `~/.sunshine-security/config.json` (สิทธิ์ user-only)
+
 ## Private reference (ไม่ถูก publish)
 
 ถ้ามีชุดเอกสารอ้างอิงส่วนตัวในเครื่อง:

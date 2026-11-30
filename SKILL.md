@@ -45,7 +45,6 @@ OS: windows | linux | macos    FLAGFMT: unknown    PLAN: <path>
 รายละเอียด loop, นิยาม "ข้อมูลใหม่", เพดานเวลา, park rule: `references/operating-loop.md`
 
 ## Modes
-
 ### Mode 0 — เปิดเมนู / เริ่มโจทย์
 
 ```bash
@@ -136,6 +135,7 @@ python ${SKILL_DIR}/scripts/ctf.py library open "topic"
 ```bash
 python ${SKILL_DIR}/scripts/ctf.py doctor
 python ${SKILL_DIR}/scripts/ctf.py version
+python ${SKILL_DIR}/scripts/ctf.py ctfd configure --url <url> --token <token>
 python ${SKILL_DIR}/scripts/tool_manager.py --os
 python ${SKILL_DIR}/scripts/tool_manager.py list
 ```

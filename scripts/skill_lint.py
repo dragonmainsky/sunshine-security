@@ -173,7 +173,7 @@ def check_installers():
 
 
 def check_removed_features():
-    removed = ("ctfd", "fetch_ctf", "submit_flag", "training.md",
+    removed = ("fetch_ctf", "submit_flag", "training.md",
                "check_training_links")
     for f in md_files():
         text = f.read_text(encoding="utf-8").lower()

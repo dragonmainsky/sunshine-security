@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SKILL_NAME="ctf-skill-by-sunshine"
-DEFAULT_ZIP="https://github.com/dragonmainsky/ctf-skill-sunshine/archive/refs/heads/main.zip"
+SKILL_NAME="sunshine-security"
+DEFAULT_ZIP="https://github.com/dragonmainsky/sunshine-security/archive/refs/heads/main.zip"
 SOURCE=""
 DEST=""
+REFERENCE_SOURCE=""
 ALL=0
 YES=0
 NO_REQUESTS=0
 DRY_RUN=0
 TMP_DIRS=()
 PY=""
-BACKUP_ROOT="${CTF_BACKUP_DIR:-$HOME/.ctf-skill/backups}"
+BACKUP_ROOT="${CTF_BACKUP_DIR:-$HOME/.sunshine-security/backups}"
 
 OBSOLETE=(
     "scripts/ctfd_common.py"
@@ -30,6 +31,7 @@ Usage: install.sh [options]
 
   --source PATH    skill folder or .zip (default: download main.zip)
   --dest PATH      install root (default: detected agent skills dirs)
+  --reference-source PATH  optional docs-only private reference to import
   --all            install to all default agent dirs
   --yes            assume yes (including optional requests install)
   --no-requests    skip the optional requests check
@@ -86,9 +88,9 @@ unzip_to() {
 check_source() {
     local dir="$1"
     [ -f "$dir/SKILL.md" ] || die "source has no SKILL.md: $dir"
-    [ -f "$dir/scripts/ctf.py" ] || die "source is not v3.0 (scripts/ctf.py missing): $dir"
-    awk '{ sub(/\r$/, "") } $0 == "VERSION = \"3.0\"" { found = 1 } END { exit(found ? 0 : 1) }' \
-        "$dir/scripts/ctf.py" || die "source is not v3.0 (unexpected version): $dir"
+    [ -f "$dir/scripts/ctf.py" ] || die "source is not v1.0 (scripts/ctf.py missing): $dir"
+    awk '{ sub(/\r$/, "") } $0 == "VERSION = \"1.0\"" { found = 1 } END { exit(found ? 0 : 1) }' \
+        "$dir/scripts/ctf.py" || die "source is not v1.0 (unexpected version): $dir"
 }
 
 resolve_source() {
@@ -148,6 +150,11 @@ while [ $# -gt 0 ]; do
             DEST="$2"; shift 2 ;;
         --dest=*)
             DEST="${1#*=}"; shift ;;
+        --reference-source)
+            [ $# -ge 2 ] || die "--reference-source needs a value"
+            REFERENCE_SOURCE="$2"; shift 2 ;;
+        --reference-source=*)
+            REFERENCE_SOURCE="${1#*=}"; shift ;;
         --all)
             ALL=1; shift ;;
         --yes)
@@ -190,6 +197,9 @@ fi
 
 for target in "${TARGETS[@]}"; do
     installed="$target/$SKILL_NAME"
+    if [ -e "$target/ctf-skill-by-sunshine" ]; then
+        log "legacy ctf-skill-by-sunshine left in place: $target/ctf-skill-by-sunshine"
+    fi
 
     if [ "$DRY_RUN" = 1 ]; then
         log "DRY: create $target"
@@ -251,6 +261,13 @@ for target in "${TARGETS[@]}"; do
     log "running doctor"
     if ! "$PY" "$installed/scripts/ctf.py" doctor; then
         log "doctor reported a problem (review the checks above)"
+    fi
+
+    if [ -n "$REFERENCE_SOURCE" ]; then
+        log "importing private reference"
+        if ! "$PY" "$installed/scripts/ctf.py" library import --source "$REFERENCE_SOURCE"; then
+            log "reference import failed"
+        fi
     fi
 done
 

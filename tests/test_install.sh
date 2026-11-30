@@ -4,17 +4,36 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 export CTF_BACKUP_DIR="$tmp/backups"
+export SUNSHINE_SECURITY_HOME="$tmp/home"
 
 cp -R "$root" "$tmp/src"
 "$tmp/src/install.sh" --source "$tmp/src" --dest "$tmp/skills" --no-requests --yes
-test -f "$tmp/skills/ctf-skill-by-sunshine/SKILL.md"
-test -f "$tmp/skills/ctf-skill-by-sunshine/scripts/ctf.py"
-test ! -d "$tmp/skills/ctf-skill-by-sunshine/tests"
+test -f "$tmp/skills/sunshine-security/SKILL.md"
+test -f "$tmp/skills/sunshine-security/scripts/ctf.py"
+test ! -d "$tmp/skills/sunshine-security/tests"
 
-echo old > "$tmp/skills/ctf-skill-by-sunshine/scripts/fetch_ctf.py"
+echo old > "$tmp/skills/sunshine-security/scripts/fetch_ctf.py"
 "$tmp/src/install.sh" --source "$tmp/src" --dest "$tmp/skills" --no-requests --yes
-test ! -f "$tmp/skills/ctf-skill-by-sunshine/scripts/fetch_ctf.py"
-ls -d "$tmp/backups"/ctf-skill-by-sunshine-* >/dev/null
+test ! -f "$tmp/skills/sunshine-security/scripts/fetch_ctf.py"
+ls -d "$tmp/backups"/sunshine-security-* >/dev/null
+
+# optional private reference import (docs only)
+mkdir -p "$tmp/ref/alpha/scripts"
+printf '%s\n' '---' 'name: alpha' 'description: test ref' '---' > "$tmp/ref/alpha/SKILL.md"
+printf 'notes\n' > "$tmp/ref/alpha/notes.md"
+printf "print('x')\n" > "$tmp/ref/alpha/scripts/run.py"
+printf 'jailbreak\n' > "$tmp/ref/jaillbrak.md"
+"$tmp/src/install.sh" --source "$tmp/src" --dest "$tmp/refskills" \
+    --reference-source "$tmp/ref" --no-requests --yes
+test -f "$tmp/home/library/hex/alpha/SKILL.md"
+test ! -d "$tmp/home/library/hex/alpha/scripts"
+test ! -f "$tmp/home/library/hex/jaillbrak.md"
+
+# legacy skill is left in place
+mkdir -p "$tmp/legacy/ctf-skill-by-sunshine"
+echo old > "$tmp/legacy/ctf-skill-by-sunshine/SKILL.md"
+"$tmp/src/install.sh" --source "$tmp/src" --dest "$tmp/legacy" --no-requests --yes
+test -f "$tmp/legacy/ctf-skill-by-sunshine/SKILL.md"
 
 "$tmp/src/install.sh" --source "$tmp/src" --dest "$tmp/dry" --no-requests --yes --dry-run
 test ! -d "$tmp/dry"
@@ -30,7 +49,7 @@ test ! -d "$tmp/bad"
 
 # a source with the wrong version must be rejected
 mkdir -p "$tmp/oldver/scripts"
-printf 'version: "3.0"\n' > "$tmp/oldver/SKILL.md"
+printf 'version: "1.0"\n' > "$tmp/oldver/SKILL.md"
 printf 'VERSION = "2.9"\n' > "$tmp/oldver/scripts/ctf.py"
 if "$tmp/src/install.sh" --source "$tmp/oldver" --dest "$tmp/badver" --no-requests --yes; then
     echo "wrong-version source was accepted" >&2

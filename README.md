@@ -27,20 +27,20 @@
 ### Windows (PowerShell 5.1+)
 
 ```powershell
-irm https://raw.githubusercontent.com/dragonmainsky/ctf-skill-sunshine/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/dragonmainsky/sunshine-security/main/install.ps1 | iex
 ```
 
 ### Linux / macOS
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/dragonmainsky/ctf-skill-sunshine/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/dragonmainsky/sunshine-security/main/install.sh | bash
 ```
 
 Installer จะ:
 
 1. ตรวจ Python 3.10+
 2. ติดตั้งให้ agent ที่ตรวจพบ (OpenCode, Claude Code, project-local)
-3. สำรองสกิลเดิมไว้ที่ `~/.ctf-skill/backups/` (ตั้ง `CTF_BACKUP_DIR` เพื่อเปลี่ยน)
+3. สำรองสกิลเดิมไว้ที่ `~/.sunshine-security/backups/` (ตั้ง `CTF_BACKUP_DIR` เพื่อเปลี่ยน)
 4. ลบไฟล์รุ่นเก่าที่ไม่ใช้แล้ว
 5. ถามก่อนติดตั้ง `requests` (ข้ามได้)
 6. รัน `ctf.py doctor` แล้วบอกว่าพร้อมใช้
@@ -62,6 +62,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Source . -Dest "$HOME\.c
 | Windows | Linux/macOS | ความหมาย |
 |---|---|---|
 | `-Dest <path>` | `--dest <path>` | โฟลเดอร์ปลายทาง |
+| `-ReferenceSource <path>` | `--reference-source <path>` | import private reference หลังติดตั้ง |
 | `-All` | `--all` | ติดตั้งทุก agent ที่ตรวจพบ |
 | `-Yes` | `--yes` | ไม่ถามยืนยัน |
 | `-NoRequests` | `--no-requests` | ข้าม `requests` |

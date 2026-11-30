@@ -2,6 +2,7 @@
 param(
     [string]$Source,
     [string]$Dest,
+    [string]$ReferenceSource,
     [switch]$All,
     [switch]$Yes,
     [switch]$NoRequests,
@@ -9,8 +10,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$SkillName = "ctf-skill-by-sunshine"
-$DefaultZip = "https://github.com/dragonmainsky/ctf-skill-sunshine/archive/refs/heads/main.zip"
+$SkillName = "sunshine-security"
+$DefaultZip = "https://github.com/dragonmainsky/sunshine-security/archive/refs/heads/main.zip"
 $Obsolete = @(
     "scripts\ctfd_common.py",
     "scripts\fetch_ctf.py",
@@ -24,7 +25,7 @@ $script:PyPrefix = @()
 if ($env:CTF_BACKUP_DIR) {
     $BackupRoot = $env:CTF_BACKUP_DIR
 } else {
-    $BackupRoot = Join-Path $HOME ".ctf-skill\backups"
+    $BackupRoot = Join-Path $HOME ".sunshine-security\backups"
 }
 
 function Write-Step([string]$Message) {
@@ -44,10 +45,10 @@ function Assert-SkillSource([string]$Dir) {
     }
     $ctf = Join-Path $Dir "scripts\ctf.py"
     if (-not (Test-Path -LiteralPath $ctf)) {
-        throw "source is not v3.0 (scripts/ctf.py missing): $Dir"
+        throw "source is not v1.0 (scripts/ctf.py missing): $Dir"
     }
-    if (-not (Select-String -LiteralPath $ctf -Pattern '^VERSION = "3\.0"\s*$' -Quiet)) {
-        throw "source is not v3.0 (unexpected version): $Dir"
+    if (-not (Select-String -LiteralPath $ctf -Pattern '^VERSION = "1\.0"\s*$' -Quiet)) {
+        throw "source is not v1.0 (unexpected version): $Dir"
     }
 }
 
@@ -171,6 +172,10 @@ try {
     Write-Step "source: $sourceDir"
     foreach ($target in $targets) {
         $installed = Join-Path $target $SkillName
+        $legacy = Join-Path $target "ctf-skill-by-sunshine"
+        if (Test-Path -LiteralPath $legacy) {
+            Write-Step "legacy ctf-skill-by-sunshine left in place: $legacy"
+        }
         if ($DryRun) {
             Write-Step "DRY: create $target"
             if (Test-Path -LiteralPath $installed) {
@@ -222,6 +227,15 @@ try {
         Invoke-Python -ArgList @((Join-Path $installed "scripts\ctf.py"), "doctor")
         if ($LASTEXITCODE -ne 0) {
             Write-Step "doctor exit $LASTEXITCODE (review the checks above)"
+        }
+
+        if ($ReferenceSource) {
+            Write-Step "importing private reference"
+            Invoke-Python -ArgList @((Join-Path $installed "scripts\ctf.py"),
+                "library", "import", "--source", $ReferenceSource)
+            if ($LASTEXITCODE -ne 0) {
+                Write-Step "reference import failed (exit $LASTEXITCODE)"
+            }
         }
     }
 

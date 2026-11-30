@@ -7,13 +7,14 @@ New-Item -ItemType Directory -Path $tmp | Out-Null
 
 try {
     $env:CTF_BACKUP_DIR = Join-Path $tmp "backups"
+    $env:SUNSHINE_SECURITY_HOME = Join-Path $tmp "home"
     $src = Join-Path $tmp "src"
     Copy-Item -Recurse $root $src
     $dest = Join-Path $tmp "skills"
     & powershell -ExecutionPolicy Bypass -File "$src\install.ps1" `
         -Source $src -Dest $dest -NoRequests -Yes
     Assert ($LASTEXITCODE -eq 0) "installer exit $LASTEXITCODE"
-    $installed = Join-Path $dest "ctf-skill-by-sunshine"
+    $installed = Join-Path $dest "sunshine-security"
     Assert (Test-Path "$installed\SKILL.md") "SKILL.md not installed"
     Assert (Test-Path "$installed\scripts\ctf.py") "ctf.py not installed"
     Assert (-not (Test-Path "$installed\tests")) "tests should not be installed"
@@ -26,7 +27,32 @@ try {
     Assert (-not (Test-Path "$installed\scripts\fetch_ctf.py")) "obsolete not removed"
     $backups = Join-Path $tmp "backups"
     Assert (Test-Path $backups) "no backup dir"
-    Assert ((Get-ChildItem $backups -Directory -Filter "ctf-skill-by-sunshine-*").Count -ge 1) "no backup"
+    Assert ((Get-ChildItem $backups -Directory -Filter "sunshine-security-*").Count -ge 1) "no backup"
+
+    # optional private reference import (docs only)
+    $ref = Join-Path $tmp "ref"
+    New-Item -ItemType Directory -Path (Join-Path $ref "alpha\scripts") -Force | Out-Null
+    Set-Content -Path (Join-Path $ref "alpha\SKILL.md") -Value "---`nname: alpha`ndescription: test ref`n---"
+    Set-Content -Path (Join-Path $ref "alpha\notes.md") -Value "notes"
+    Set-Content -Path (Join-Path $ref "alpha\scripts\run.py") -Value "print('x')"
+    Set-Content -Path (Join-Path $ref "jaillbrak.md") -Value "jailbreak"
+    $refDest = Join-Path $tmp "refskills"
+    & powershell -ExecutionPolicy Bypass -File "$src\install.ps1" `
+        -Source $src -Dest $refDest -ReferenceSource $ref -NoRequests -Yes
+    Assert ($LASTEXITCODE -eq 0) "reference install exit $LASTEXITCODE"
+    $private = Join-Path $env:SUNSHINE_SECURITY_HOME "library\hex"
+    Assert (Test-Path "$private\alpha\SKILL.md") "reference docs not imported"
+    Assert (-not (Test-Path "$private\alpha\scripts")) "reference scripts imported"
+    Assert (-not (Test-Path "$private\jaillbrak.md")) "jailbreak imported"
+
+    # legacy ctf-skill-by-sunshine is left alone
+    $legacyDest = Join-Path $tmp "legacy"
+    New-Item -ItemType Directory -Path (Join-Path $legacyDest "ctf-skill-by-sunshine") -Force | Out-Null
+    Set-Content -Path (Join-Path $legacyDest "ctf-skill-by-sunshine\SKILL.md") -Value "old"
+    & powershell -ExecutionPolicy Bypass -File "$src\install.ps1" `
+        -Source $src -Dest $legacyDest -NoRequests -Yes
+    Assert ($LASTEXITCODE -eq 0) "legacy install exit $LASTEXITCODE"
+    Assert (Test-Path "$legacyDest\ctf-skill-by-sunshine\SKILL.md") "legacy skill was deleted"
 
     # dry run creates nothing
     $dry = Join-Path $tmp "dry"
@@ -48,7 +74,7 @@ try {
     # a source with the wrong version must be rejected
     $oldver = Join-Path $tmp "oldver"
     New-Item -ItemType Directory -Path (Join-Path $oldver "scripts") | Out-Null
-    Set-Content -Path (Join-Path $oldver "SKILL.md") -Value 'version: "3.0"'
+    Set-Content -Path (Join-Path $oldver "SKILL.md") -Value 'version: "1.0"'
     Set-Content -Path (Join-Path $oldver "scripts\ctf.py") -Value 'VERSION = "2.9"'
     $badVerDest = Join-Path $tmp "badver"
     & powershell -ExecutionPolicy Bypass -File "$src\install.ps1" `
@@ -69,11 +95,12 @@ try {
     $fallbackExit = $LASTEXITCODE
     $env:PATH = $oldPath
     Assert ($fallbackExit -eq 0) "python shim fallback failed (exit $fallbackExit)"
-    Assert (Test-Path "$fallbackDest\ctf-skill-by-sunshine\scripts\ctf.py") `
+    Assert (Test-Path "$fallbackDest\sunshine-security\scripts\ctf.py") `
         "python shim fallback installed nothing"
 
     Write-Host "PASS install.ps1"
 } finally {
     Remove-Item Env:CTF_BACKUP_DIR -ErrorAction SilentlyContinue
+    Remove-Item Env:SUNSHINE_SECURITY_HOME -ErrorAction SilentlyContinue
     Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 }

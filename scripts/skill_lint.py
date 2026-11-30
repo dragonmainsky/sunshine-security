@@ -75,8 +75,8 @@ def check_frontmatter():
     m = re.search(r'^\s*version:\s*"?([\d.]+)"?', fm, re.M)
     ver = m.group(1) if m else None
     info.append("version: %s" % (ver or "?"))
-    if ver != "3.0":
-        err("SKILL.md frontmatter: version ต้องเป็น 3.0 (พบ %s)" % (ver or "?"))
+    if ver != "1.0":
+        err("SKILL.md frontmatter: version ต้องเป็น 1.0 (พบ %s)" % (ver or "?"))
 
 
 def check_budgets():

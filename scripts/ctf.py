@@ -23,7 +23,7 @@ if sys.platform == "win32":
 
 ROOT = Path(__file__).resolve().parent.parent
 PLAN = ROOT / "scripts" / "plan.py"
-VERSION = "3.0"
+VERSION = "1.0"
 FLAG_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9_]{1,24}\{[^}\n]{3,100}\}")
 GENERIC_FLAG_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{1,24}\{[^{}\r\n]+\}$")
 PLAN_DOC_RE = re.compile(r"<!-- plan: (\{.*?\}) -->", re.S)
@@ -45,12 +45,12 @@ PRIVATE_KEY_RE = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
 AKIA_RE = re.compile(r"\bAKIA[0-9A-Z]{16}\b")
 LESSON_LINE_RE = re.compile(r"^- \d{4}-\d{2}-\d{2} \| (.*)$")
 MENU_ITEMS = [
-    "1) ทำข้อถัดไป",
-    "2) ดูคิวทั้งหมด",
-    "3) เริ่มโจทย์ใหม่",
-    "4) บันทึก flag",
-    "5) เขียน writeup",
-    "6) บันทึกบทเรียนใหม่",
+    "1) CTF: ทำข้อถัดไป",
+    "2) CTF: ดูคิว / เริ่มโจทย์",
+    "3) Security Library: เลือกหมวด",
+    "4) ค้นหา playbook + reference",
+    "5) บันทึก flag / writeup",
+    "6) บันทึกบทเรียน",
     "7) ตรวจระบบ",
 ]
 
@@ -166,7 +166,7 @@ def extract_zip(zpath, dest):
 def cmd_menu(a):
     out = out_dir(a.out)
     print("Sunshine_AI_SKILL -> Activate")
-    print("Mode : CTF")
+    print("Mode : CTF | SEC")
     print("Attention. Systems check complete. All challenge queues are now online. "
           "CTF testing protocol is active. Please stand by for your first instruction.")
     rows = queue_rows(out) if (out / "STATE.md").exists() else []
@@ -387,9 +387,25 @@ def cmd_writeup(a):
     return 0
 
 
+def home_dir():
+    env = os.environ.get("SUNSHINE_SECURITY_HOME")
+    return Path(env).expanduser() if env else Path.home() / ".sunshine-security"
+
+
 def notes_dir():
     env = os.environ.get("CTF_NOTES_DIR")
-    return Path(env).expanduser() if env else Path.home() / ".ctf-skill" / "lessons"
+    if env:
+        return Path(env).expanduser()
+    home = home_dir()
+    new = home / "lessons"
+    if not new.exists():
+        old = Path.home() / ".ctf-skill" / "lessons"
+        if old.exists():
+            try:
+                shutil.copytree(old, new)
+            except OSError:
+                pass
+    return new
 
 
 def lesson_file(project=False):

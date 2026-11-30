@@ -1,23 +1,23 @@
 ---
-name: ctf-skill-by-sunshine
-description: Local-first CTF coach. Use when the user types sunshine_CTF or asks in Thai/English to solve a CTF challenge (เช่น "ช่วยแก้ CTF", "solve this CTF"). Covers Web/Reverse/Crypto/Forensics/Pwn/Misc/Mobile with on-demand playbooks, a persistent plan + budget, manual flag recording, Thai writeups, and ask-first lesson capture. No platform automation.
+name: sunshine-security
+description: One-door cybersecurity coach for CTF and security work. Use when the user types sunshine_CTF, sunshine_SEC, or asks in Thai/English to solve a CTF challenge or work through a security task. Covers CTF categories, security domains, a persistent plan + budget, manual flag recording, Thai writeups, ask-first lessons, and an optional private reference. No auto-solve.
 license: MIT
 compatibility: claude, claude-code, chatgpt, codex, opencode
 metadata:
   author: sunshine
   language: th
-  version: "3.0"
+  version: "1.0"
 ---
 
-# CTF Skill by Sunshine v3
+# Sunshine Security v1
 
 ## Activation Protocol (mandatory)
 
-เมื่อผู้ใช้พิมพ์ `sunshine_CTF` หรือขอให้ช่วยแก้ CTF (เช่น "ช่วยแก้ CTF") ให้เริ่มด้วย 3 บรรทัดนี้เป๊ะ ๆ ก่อนเนื้อหาอื่น:
+เมื่อผู้ใช้พิมพ์ `sunshine_CTF` / `sunshine_SEC` หรือขอให้ช่วยแก้ CTF หรือทำงาน cybersecurity ให้เริ่มด้วย 3 บรรทัดนี้เป๊ะ ๆ ก่อนเนื้อหาอื่น:
 
 ```text
 Sunshine_AI_SKILL -> Activate
-Mode : CTF
+Mode : CTF | SEC
 Attention. Systems check complete. All challenge queues are now online. CTF testing protocol is active. Please stand by for your first instruction.
 ```
 
@@ -27,7 +27,7 @@ Attention. Systems check complete. All challenge queues are now online. CTF test
 ## Pre-flight (ก่อน tool call แรก)
 
 ```text
-SKILL: ctf-skill-by-sunshine v3    MODE: start | solve | writeup
+SKILL: sunshine-security v1    MODE: ctf | security | writeup
 OS: windows | linux | macos    FLAGFMT: unknown    PLAN: <path>
 ```
 
@@ -57,12 +57,12 @@ python ${SKILL_DIR}/scripts/ctf.py start --zip ./001_name.zip --name name
 เมนูเดียว:
 
 ```text
-1) ทำข้อถัดไป
-2) ดูคิวทั้งหมด
-3) เริ่มโจทย์ใหม่
-4) บันทึก flag
-5) เขียน writeup
-6) บันทึกบทเรียนใหม่
+1) CTF: ทำข้อถัดไป
+2) CTF: ดูคิว / เริ่มโจทย์
+3) Security Library: เลือกหมวด
+4) ค้นหา playbook + reference
+5) บันทึก flag / writeup
+6) บันทึกบทเรียน
 7) ตรวจระบบ
 ```
 
@@ -91,7 +91,7 @@ Next: [action เดียว + payload/คำสั่งพร้อมรั�
 3. **ถามก่อนบันทึกทุกครั้ง**; อนุมัติ -> `ctf.py learn --text "..." [--source <event>] [--project]`
 4. ห้ามบันทึก flag / password / token / private key / IP จริง / PII; บทเรียนใหม่อยู่ในคลังเท่านั้น — **ห้ามเขียนทับ playbook อัตโนมัติ**
 
-คลังบทเรียน: `references/lessons/` (อ่านอย่างเดียว) · `~/.ctf-skill/lessons/YYYY-MM.md` (default; รอดจากการอัปเดต) · `./ctf-notes/lessons.md` (`--project`)
+คลังบทเรียน: `references/lessons/` (อ่านอย่างเดียว) · `~/.sunshine-security/lessons/YYYY-MM.md` (default; รอดจากการอัปเดต) · `./ctf-notes/lessons.md` (`--project`)
 
 ## File map — อ่านเมื่อไหร่
 

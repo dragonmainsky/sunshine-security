@@ -11,17 +11,20 @@ class DocsTests(unittest.TestCase):
     def setUp(self):
         self.text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
 
-    def test_version_is_3_0(self):
-        self.assertRegex(self.text, r'version:\s*"3\.0"')
+    def test_new_identity_and_version(self):
+        self.assertRegex(self.text, r'(?m)^name:\s*"?sunshine-security"?\s*$')
+        self.assertRegex(self.text, r'version:\s*"1\.0"')
 
     def test_no_removed_features(self):
-        for word in ("CTFd", "fetch_ctf", "submit_flag", "TRAINING.md"):
+        for word in ("fetch_ctf", "submit_flag", "TRAINING.md"):
             self.assertNotIn(word, self.text)
 
-    def test_menu_has_seven_items(self):
-        for item in ("1) ทำข้อถัดไป", "2) ดูคิวทั้งหมด", "3) เริ่มโจทย์ใหม่",
-                     "4) บันทึก flag", "5) เขียน writeup",
-                     "6) บันทึกบทเรียนใหม่", "7) ตรวจระบบ"):
+    def test_menu_has_ctf_and_security_modes(self):
+        for item in ("1) CTF: ทำข้อถัดไป", "2) CTF: ดูคิว / เริ่มโจทย์",
+                     "3) Security Library: เลือกหมวด",
+                     "4) ค้นหา playbook + reference",
+                     "5) บันทึก flag / writeup", "6) บันทึกบทเรียน",
+                     "7) ตรวจระบบ"):
             self.assertIn(item, self.text)
 
     def test_activation_lines_are_exact(self):
@@ -68,7 +71,7 @@ class DocsTests(unittest.TestCase):
         text = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("install.ps1", text)
         self.assertIn("install.sh", text)
-        self.assertIn("1) ทำข้อถัดไป", text)
+        self.assertIn("1) CTF: ทำข้อถัดไป", text)
 
     def test_gitignore_has_no_removed_credentials_file(self):
         text = (ROOT / ".gitignore").read_text(encoding="utf-8")

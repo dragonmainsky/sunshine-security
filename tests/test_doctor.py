@@ -31,7 +31,7 @@ class DoctorTests(unittest.TestCase):
         r = run(CTF, "version")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout.strip(), VERSION)
-        self.assertEqual(VERSION, "3.0")
+        self.assertEqual(VERSION, "1.0")
 
 
 if __name__ == "__main__":

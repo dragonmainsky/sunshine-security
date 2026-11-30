@@ -1,10 +1,10 @@
-# CTF Skill by Sunshine v3
+# Sunshine Security
 
-![version](https://img.shields.io/badge/version-3.0-blue)
+![version](https://img.shields.io/badge/version-1.0-blue)
 ![python](https://img.shields.io/badge/python-3.10%2B-3776AB)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
-สกิลช่วยแก้ CTF แบบ local-first: วางแผนเป็นไฟล์, คุมงบกันวน, มี playbook 7 หมวด, เขียน writeup ภาษาไทย และเก็บบทเรียนที่ถามก่อนทุกครั้ง
+สกิล cybersecurity แบบ one-door: โหมด CTF เดิม + คลัง Security Library, วางแผนเป็นไฟล์, คุมงบกันวน, เขียน writeup ภาษาไทย, เก็บบทเรียนที่ถามก่อนทุกครั้ง และต่อ private reference ได้แบบ local
 
 ## สกิลนี้ทำอะไร
 
@@ -81,12 +81,12 @@ python <skill-dir>/scripts/ctf.py
 3. เลือกจากเมนูเดียว:
 
 ```text
-1) ทำข้อถัดไป
-2) ดูคิวทั้งหมด
-3) เริ่มโจทย์ใหม่
-4) บันทึก flag
-5) เขียน writeup
-6) บันทึกบทเรียนใหม่
+1) CTF: ทำข้อถัดไป
+2) CTF: ดูคิว / เริ่มโจทย์
+3) Security Library: เลือกหมวด
+4) ค้นหา playbook + reference
+5) บันทึก flag / writeup
+6) บันทึกบทเรียน
 7) ตรวจระบบ
 ```
 
@@ -98,7 +98,7 @@ python <skill-dir>/scripts/ctf.py next
 python <skill-dir>/scripts/ctf.py status --challenge ./challenges/001_login
 ```
 
-4. พิมพ์ `sunshine_CTF` หรือ "ช่วยแก้ CTF" ใน agent แล้วทำตาม playbook
+4. พิมพ์ `sunshine_CTF` / `sunshine_SEC` หรือ "ช่วยแก้ CTF" ใน agent แล้วทำตาม playbook
 5. เมื่อผู้ใช้ยืนยัน flag:
 
 ```bash
@@ -111,7 +111,7 @@ python <skill-dir>/scripts/ctf.py writeup --challenge ./challenges/001_login
 | ที่เก็บ | ใช้เมื่อ |
 |---|---|
 | `references/lessons/` | ตัวอย่างที่ติดมากับสกิล (อ่านอย่างเดียว) |
-| `~/.ctf-skill/lessons/YYYY-MM.md` | คลังส่วนตัว (default; รอดจากการอัปเดต) |
+| `~/.sunshine-security/lessons/YYYY-MM.md` | คลังส่วนตัว (default; รอดจากการอัปเดต) |
 | `./ctf-notes/lessons.md` | โน้ตโปรเจกต์ (`--project`) |
 
 - สกิลจะ **เสนอ** บทเรียนใหม่หลัง solve/park และ **ถามก่อนบันทึกทุกครั้ง**

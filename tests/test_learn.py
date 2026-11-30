@@ -85,6 +85,13 @@ class LearnTests(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertTrue((self.base / "ctf-notes" / "lessons.md").exists())
 
+    def test_default_lessons_dir_uses_sunshine_home(self):
+        home = self.base / "home"
+        env = {**os.environ, "SUNSHINE_SECURITY_HOME": str(home)}
+        r = run(CTF, "learn", "--text", "migration probe", env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((home / "lessons").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

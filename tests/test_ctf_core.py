@@ -60,10 +60,11 @@ class CoreTests(unittest.TestCase):
         self.assertTrue(Path(row["dir"]).exists())
         self.assertTrue((Path(row["dir"]) / "README.md").exists())
 
-    def test_menu_shows_seven_options(self):
+    def test_menu_has_both_modes(self):
         r = run(CTF, "--out", str(self.out))
-        self.assertIn("1) ทำข้อถัดไป", r.stdout)
-        self.assertIn("7) ตรวจระบบ", r.stdout)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("CTF: ทำข้อถัดไป", r.stdout)
+        self.assertIn("Security Library: เลือกหมวด", r.stdout)
 
 
 if __name__ == "__main__":

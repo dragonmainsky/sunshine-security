@@ -1,0 +1,2 @@
+# optional: needed by some Web exploit scripts
+requests>=2.31

@@ -1,0 +1,98 @@
+import re
+import shlex
+import tempfile
+import unittest
+from pathlib import Path
+
+from tests.helpers import ROOT, run
+
+
+class DocsTests(unittest.TestCase):
+    def setUp(self):
+        self.text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+
+    def test_version_is_3_0(self):
+        self.assertRegex(self.text, r'version:\s*"3\.0"')
+
+    def test_no_removed_features(self):
+        for word in ("CTFd", "fetch_ctf", "submit_flag", "TRAINING.md"):
+            self.assertNotIn(word, self.text)
+
+    def test_menu_has_seven_items(self):
+        for item in ("1) ทำข้อถัดไป", "2) ดูคิวทั้งหมด", "3) เริ่มโจทย์ใหม่",
+                     "4) บันทึก flag", "5) เขียน writeup",
+                     "6) บันทึกบทเรียนใหม่", "7) ตรวจระบบ"):
+            self.assertIn(item, self.text)
+
+    def test_activation_lines_are_exact(self):
+        for line in ("Sunshine_AI_SKILL -> Activate",
+                     "Mode : CTF",
+                     "Attention. Systems check complete. All challenge queues "
+                     "are now online. CTF testing protocol is active. Please "
+                     "stand by for your first instruction."):
+            self.assertIn(line, self.text)
+
+    def test_playbook_index_is_complete(self):
+        for name in ("web", "reverse", "crypto", "forensics", "pwn", "misc",
+                     "mobile"):
+            self.assertIn("references/playbooks/%s.md" % name, self.text)
+
+    def test_natural_language_trigger(self):
+        self.assertIn("ช่วยแก้ CTF", self.text)
+
+    def test_line_limit(self):
+        self.assertLessEqual(len(self.text.splitlines()), 170)
+
+    def test_no_removed_features_in_references(self):
+        for path in (ROOT / "references").rglob("*.md"):
+            text = path.read_text(encoding="utf-8")
+            for word in ("CTFd", "fetch_ctf", "submit_flag", "TRAINING.md"):
+                self.assertNotIn(word, text, str(path))
+
+    def test_operating_loop_documents_lesson_capture(self):
+        text = (ROOT / "references" / "operating-loop.md").read_text(
+            encoding="utf-8")
+        self.assertIn("ctf.py learn", text)
+        self.assertIn("ถามก่อนบันทึก", text)
+
+    def test_operating_loop_line_limit(self):
+        text = (ROOT / "references" / "operating-loop.md").read_text(
+            encoding="utf-8")
+        self.assertLessEqual(len(text.splitlines()), 260)
+
+    def test_skill_lint_passes(self):
+        r = run(ROOT / "scripts" / "skill_lint.py", "--strict")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_readme_has_install_and_menu(self):
+        text = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("install.ps1", text)
+        self.assertIn("install.sh", text)
+        self.assertIn("1) ทำข้อถัดไป", text)
+
+    def test_gitignore_has_no_removed_credentials_file(self):
+        text = (ROOT / ".gitignore").read_text(encoding="utf-8")
+        self.assertNotIn("ctfd", text.lower())
+
+    def test_readme_quickstart_commands_run(self):
+        text = (ROOT / "README.md").read_text(encoding="utf-8")
+        commands = re.findall(
+            r"^python <skill-dir>/scripts/ctf\.py (start|next|status)(.*)$",
+            text, re.M)
+        self.assertEqual([name for name, _ in commands],
+                         ["start", "next", "status"])
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            chal = tmp / "challenges" / "001_login"
+            chal.mkdir(parents=True)
+            (chal / "README.md").write_text("flag{...}\n", encoding="utf-8")
+            for name, raw in commands:
+                args = shlex.split(raw)
+                r = run(ROOT / "scripts" / "ctf.py", name, *args, cwd=tmp)
+                self.assertEqual(
+                    r.returncode, 0,
+                    "%s failed: %s" % (name, r.stdout + r.stderr))
+
+
+if __name__ == "__main__":
+    unittest.main()

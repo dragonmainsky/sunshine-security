@@ -1,0 +1,79 @@
+$ErrorActionPreference = "Stop"
+function Assert($cond, $msg) { if (-not $cond) { throw $msg } }
+
+$root = Split-Path -Parent $PSScriptRoot
+$tmp = Join-Path $env:TEMP ("ctf-install-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $tmp | Out-Null
+
+try {
+    $env:CTF_BACKUP_DIR = Join-Path $tmp "backups"
+    $src = Join-Path $tmp "src"
+    Copy-Item -Recurse $root $src
+    $dest = Join-Path $tmp "skills"
+    & powershell -ExecutionPolicy Bypass -File "$src\install.ps1" `
+        -Source $src -Dest $dest -NoRequests -Yes
+    Assert ($LASTEXITCODE -eq 0) "installer exit $LASTEXITCODE"
+    $installed = Join-Path $dest "ctf-skill-by-sunshine"
+    Assert (Test-Path "$installed\SKILL.md") "SKILL.md not installed"
+    Assert (Test-Path "$installed\scripts\ctf.py") "ctf.py not installed"
+    Assert (-not (Test-Path "$installed\tests")) "tests should not be installed"
+
+    # obsolete file injection -> upgrade must remove it
+    Set-Content -Path "$installed\scripts\fetch_ctf.py" -Value "old"
+    & powershell -ExecutionPolicy Bypass -File "$src\install.ps1" `
+        -Source $src -Dest $dest -NoRequests -Yes
+    Assert ($LASTEXITCODE -eq 0) "upgrade exit $LASTEXITCODE"
+    Assert (-not (Test-Path "$installed\scripts\fetch_ctf.py")) "obsolete not removed"
+    $backups = Join-Path $tmp "backups"
+    Assert (Test-Path $backups) "no backup dir"
+    Assert ((Get-ChildItem $backups -Directory -Filter "ctf-skill-by-sunshine-*").Count -ge 1) "no backup"
+
+    # dry run creates nothing
+    $dry = Join-Path $tmp "dry"
+    & powershell -ExecutionPolicy Bypass -File "$src\install.ps1" `
+        -Source $src -Dest $dry -NoRequests -Yes -DryRun
+    Assert ($LASTEXITCODE -eq 0) "dry run exit $LASTEXITCODE"
+    Assert (-not (Test-Path $dry)) "dry run created files"
+
+    # an old source without scripts/ctf.py must be rejected
+    $old = Join-Path $tmp "old"
+    New-Item -ItemType Directory -Path (Join-Path $old "scripts") | Out-Null
+    Set-Content -Path (Join-Path $old "SKILL.md") -Value "old"
+    $badDest = Join-Path $tmp "bad"
+    & powershell -ExecutionPolicy Bypass -File "$src\install.ps1" `
+        -Source $old -Dest $badDest -NoRequests -Yes
+    Assert ($LASTEXITCODE -ne 0) "old source was accepted"
+    Assert (-not (Test-Path $badDest)) "old source wrote files"
+
+    # a source with the wrong version must be rejected
+    $oldver = Join-Path $tmp "oldver"
+    New-Item -ItemType Directory -Path (Join-Path $oldver "scripts") | Out-Null
+    Set-Content -Path (Join-Path $oldver "SKILL.md") -Value 'version: "3.0"'
+    Set-Content -Path (Join-Path $oldver "scripts\ctf.py") -Value 'VERSION = "2.9"'
+    $badVerDest = Join-Path $tmp "badver"
+    & powershell -ExecutionPolicy Bypass -File "$src\install.ps1" `
+        -Source $oldver -Dest $badVerDest -NoRequests -Yes
+    Assert ($LASTEXITCODE -ne 0) "wrong-version source was accepted"
+    Assert (-not (Test-Path $badVerDest)) "wrong-version source wrote files"
+
+    # broken python/python3 shims must fall back to py
+    $shim = Join-Path $tmp "shim"
+    New-Item -ItemType Directory -Path $shim | Out-Null
+    Set-Content -Path (Join-Path $shim "python.bat") -Value "@exit /b 9009"
+    Set-Content -Path (Join-Path $shim "python3.bat") -Value "@exit /b 9009"
+    $oldPath = $env:PATH
+    $env:PATH = "$shim;$oldPath"
+    $fallbackDest = Join-Path $tmp "fallback"
+    & powershell -ExecutionPolicy Bypass -File "$src\install.ps1" `
+        -Source $src -Dest $fallbackDest -NoRequests -Yes
+    $fallbackExit = $LASTEXITCODE
+    $env:PATH = $oldPath
+    Assert ($fallbackExit -eq 0) "python shim fallback failed (exit $fallbackExit)"
+    Assert (Test-Path "$fallbackDest\ctf-skill-by-sunshine\scripts\ctf.py") `
+        "python shim fallback installed nothing"
+
+    Write-Host "PASS install.ps1"
+} finally {
+    Remove-Item Env:CTF_BACKUP_DIR -ErrorAction SilentlyContinue
+    Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+}

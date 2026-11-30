@@ -1,0 +1,70 @@
+import json
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+from tests.helpers import ROOT, read_state, run
+
+CTF = ROOT / "scripts" / "ctf.py"
+
+
+class CoreTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.base = Path(self.tmp.name)
+        self.out = self.base / "challenges"
+        self.chal = self.base / "001 demo"
+        self.chal.mkdir()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_start_reads_challenge_json(self):
+        (self.chal / "challenge.json").write_text(json.dumps({
+            "name": "Demo", "category": "web", "value": 100,
+            "description": "flag{...}",
+        }), encoding="utf-8")
+        r = run(CTF, "start", "--dir", str(self.chal), "--out", str(self.out))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        row = read_state(self.out)[0]
+        self.assertEqual((row["name"], row["cat"], row["points"]),
+                         ("Demo", "web", 100))
+        self.assertTrue((self.chal / "PLAN.md").exists())
+
+    def test_start_does_not_duplicate_queue_row(self):
+        (self.chal / "challenge.json").write_text(json.dumps({
+            "name": "Demo", "category": "web", "value": 100,
+        }), encoding="utf-8")
+        r = run(CTF, "start", "--dir", str(self.chal), "--out", str(self.out))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        rows = read_state(self.out)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["id"], "001")
+
+    def test_start_without_metadata_requires_name(self):
+        empty = self.base / "unknown"
+        empty.mkdir()
+        r = run(CTF, "start", "--dir", str(empty), "--out", str(self.out))
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("--name", r.stdout + r.stderr)
+
+    def test_start_zip_extracts_and_adopts(self):
+        zpath = self.base / "demo.zip"
+        with zipfile.ZipFile(zpath, "w") as z:
+            z.writestr("README.md", "flag{...}\n")
+        r = run(CTF, "start", "--zip", str(zpath), "--name", "zipdemo",
+                "--cat", "misc", "--points", "50", "--out", str(self.out))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        row = read_state(self.out)[0]
+        self.assertTrue(Path(row["dir"]).exists())
+        self.assertTrue((Path(row["dir"]) / "README.md").exists())
+
+    def test_menu_shows_seven_options(self):
+        r = run(CTF, "--out", str(self.out))
+        self.assertIn("1) ทำข้อถัดไป", r.stdout)
+        self.assertIn("7) ตรวจระบบ", r.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,241 @@
+[CmdletBinding()]
+param(
+    [string]$Source,
+    [string]$Dest,
+    [switch]$All,
+    [switch]$Yes,
+    [switch]$NoRequests,
+    [switch]$DryRun
+)
+
+$ErrorActionPreference = "Stop"
+$SkillName = "ctf-skill-by-sunshine"
+$DefaultZip = "https://github.com/dragonmainsky/ctf-skill-sunshine/archive/refs/heads/main.zip"
+$Obsolete = @(
+    "scripts\ctfd_common.py",
+    "scripts\fetch_ctf.py",
+    "scripts\submit_flag.py",
+    "references\TRAINING.md",
+    "scripts\check_training_links.py"
+)
+$script:TempDirs = @()
+$script:PyExe = $null
+$script:PyPrefix = @()
+if ($env:CTF_BACKUP_DIR) {
+    $BackupRoot = $env:CTF_BACKUP_DIR
+} else {
+    $BackupRoot = Join-Path $HOME ".ctf-skill\backups"
+}
+
+function Write-Step([string]$Message) {
+    Write-Host "[install] $Message"
+}
+
+function New-TempDir {
+    $dir = Join-Path ([System.IO.Path]::GetTempPath()) ("ctf-install-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $dir | Out-Null
+    $script:TempDirs += $dir
+    return $dir
+}
+
+function Assert-SkillSource([string]$Dir) {
+    if (-not (Test-Path -LiteralPath (Join-Path $Dir "SKILL.md"))) {
+        throw "source has no SKILL.md: $Dir"
+    }
+    $ctf = Join-Path $Dir "scripts\ctf.py"
+    if (-not (Test-Path -LiteralPath $ctf)) {
+        throw "source is not v3.0 (scripts/ctf.py missing): $Dir"
+    }
+    if (-not (Select-String -LiteralPath $ctf -Pattern '^VERSION = "3\.0"\s*$' -Quiet)) {
+        throw "source is not v3.0 (unexpected version): $Dir"
+    }
+}
+
+function Resolve-SkillSource([string]$Path) {
+    if (-not $Path) {
+        $tmp = New-TempDir
+        $zip = Join-Path $tmp "main.zip"
+        Write-Step "downloading $DefaultZip"
+        Invoke-WebRequest -UseBasicParsing -Uri $DefaultZip -OutFile $zip
+        $Path = $zip
+    }
+
+    if ((Test-Path -LiteralPath $Path -PathType Leaf) -and ($Path -match '\.zip$')) {
+        $tmp = New-TempDir
+        $expanded = Join-Path $tmp "expanded"
+        Write-Step "expanding $Path"
+        Expand-Archive -LiteralPath $Path -DestinationPath $expanded -Force
+        $hit = Get-ChildItem -LiteralPath $expanded -Recurse -File -Filter "SKILL.md" |
+            Select-Object -First 1
+        if (-not $hit) { throw "SKILL.md not found in $Path" }
+        $dir = $hit.Directory.FullName
+        Assert-SkillSource $dir
+        return $dir
+    }
+
+    if (-not (Test-Path -LiteralPath $Path -PathType Container)) {
+        throw "source not found: $Path"
+    }
+    $full = (Resolve-Path -LiteralPath $Path).Path
+    Assert-SkillSource $full
+    return $full
+}
+
+function Get-SkillTargets {
+    $candidates = @(
+        (Join-Path $HOME ".config\opencode\skills"),
+        (Join-Path $HOME ".claude\skills"),
+        (Join-Path (Get-Location).Path ".opencode\skills")
+    )
+    if ($Dest) { return @($Dest) }
+    if ($All) { return $candidates }
+    $existing = @($candidates | Where-Object {
+        Test-Path -LiteralPath $_ -PathType Container
+    })
+    if ($existing.Count -gt 0) { return $existing }
+    return @($candidates[0])
+}
+
+function Copy-SkillTree([string]$From, [string]$To) {
+    $skip = @(".git", ".superpowers", "tests", "docs", "__pycache__")
+    New-Item -ItemType Directory -Path $To -Force | Out-Null
+    Get-ChildItem -LiteralPath $From -Force | Where-Object {
+        $skip -notcontains $_.Name
+    } | ForEach-Object {
+        Copy-Item -LiteralPath $_.FullName -Destination $To -Recurse -Force
+    }
+    Get-ChildItem -LiteralPath $To -Recurse -Force -Directory -Filter "__pycache__" -ErrorAction SilentlyContinue |
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+    Get-ChildItem -LiteralPath $To -Recurse -Force -File -Filter "*.pyc" -ErrorAction SilentlyContinue |
+        Remove-Item -Force -ErrorAction SilentlyContinue
+}
+
+function Remove-Obsolete([string]$Installed) {
+    foreach ($rel in $Obsolete) {
+        $p = Join-Path $Installed $rel
+        if (Test-Path -LiteralPath $p) {
+            Remove-Item -LiteralPath $p -Force
+            Write-Step "removed obsolete $rel"
+        }
+    }
+}
+
+function Find-Python {
+    $script:PyFoundVersion = $null
+    $candidates = @(
+        @{ Exe = "python"; Prefix = @() },
+        @{ Exe = "python3"; Prefix = @() },
+        @{ Exe = "py"; Prefix = @("-3") },
+        @{ Exe = "py"; Prefix = @("-3.10") }
+    )
+    foreach ($candidate in $candidates) {
+        $cmd = Get-Command $candidate.Exe -ErrorAction SilentlyContinue
+        if (-not $cmd) { continue }
+        if ($cmd.Source -match '\\WindowsApps\\') { continue }
+        $prefix = @($candidate.Prefix)
+        $out = & $cmd.Source @prefix -c "import sys; print('%d.%d' % sys.version_info[:2])" 2>$null
+        if ($LASTEXITCODE -ne 0) { continue }
+        $ver = @($out | Where-Object { $_ -match '^\d+\.\d+$' } | Select-Object -First 1)
+        if ($ver.Count -eq 0) { continue }
+        $ver = [string]$ver[0]
+        if ([version]$ver -ge [version]"3.10") {
+            $script:PyExe = $cmd.Source
+            $script:PyPrefix = $prefix
+            return $true
+        }
+        $script:PyFoundVersion = $ver
+    }
+    return $false
+}
+
+function Invoke-Python([string[]]$ArgList) {
+    & $script:PyExe @script:PyPrefix @ArgList
+}
+
+function Test-Requests {
+    & $script:PyExe @script:PyPrefix -c "import requests" *> $null
+    return ($LASTEXITCODE -eq 0)
+}
+
+try {
+    if (-not (Find-Python)) {
+        if ($script:PyFoundVersion) {
+            throw "Python 3.10+ required (found $script:PyFoundVersion)"
+        }
+        throw "Python 3.10+ not found (python, python3, or py -3)"
+    }
+
+    $sourceDir = Resolve-SkillSource $Source
+    $targets = Get-SkillTargets
+
+    Write-Step "source: $sourceDir"
+    foreach ($target in $targets) {
+        $installed = Join-Path $target $SkillName
+        if ($DryRun) {
+            Write-Step "DRY: create $target"
+            if (Test-Path -LiteralPath $installed) {
+                Write-Step "DRY: backup $installed -> $BackupRoot"
+            }
+            Write-Step "DRY: install $installed"
+            continue
+        }
+
+        New-Item -ItemType Directory -Path $target -Force | Out-Null
+        if (Test-Path -LiteralPath $installed) {
+            $stamp = Get-Date -Format "yyyyMMdd-HHmmssfff"
+            New-Item -ItemType Directory -Path $BackupRoot -Force | Out-Null
+            $backup = Join-Path $BackupRoot "$SkillName-$stamp"
+            $i = 1
+            while (Test-Path -LiteralPath $backup) {
+                $backup = Join-Path $BackupRoot "$SkillName-$stamp-$i"
+                $i += 1
+            }
+            Write-Step "backup $installed -> $backup"
+            Move-Item -LiteralPath $installed -Destination $backup
+        }
+
+        Write-Step "installing $installed"
+        Copy-SkillTree $sourceDir $installed
+        Remove-Obsolete $installed
+
+        if (-not $NoRequests) {
+            if (Test-Requests) {
+                Write-Step "requests: installed"
+            } else {
+                $doInstall = $false
+                if ($Yes) {
+                    $doInstall = $true
+                } elseif ([Environment]::UserInteractive) {
+                    $answer = Read-Host "requests is missing. Install it with pip --user? (y/N)"
+                    $doInstall = ($answer -match '^(?i:y|yes)$')
+                }
+                if ($doInstall) {
+                    Write-Step "installing requests (pip --user)"
+                    & $script:PyExe @script:PyPrefix -m pip install --user requests
+                } else {
+                    Write-Step "requests missing (optional): python -m pip install --user requests"
+                }
+            }
+        }
+
+        Write-Step "running doctor"
+        Invoke-Python -ArgList @((Join-Path $installed "scripts\ctf.py"), "doctor")
+        if ($LASTEXITCODE -ne 0) {
+            Write-Step "doctor exit $LASTEXITCODE (review the checks above)"
+        }
+    }
+
+    if ($DryRun) {
+        Write-Step "dry run complete; nothing changed"
+    } else {
+        Write-Step "ready: type sunshine_CTF in your agent"
+    }
+    exit 0
+} catch {
+    Write-Host "[FAIL] $($_.Exception.Message)" -ForegroundColor Red
+    exit 1
+} finally {
+    foreach ($dir in $script:TempDirs) {
+        Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}

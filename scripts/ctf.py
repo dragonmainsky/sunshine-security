@@ -1,0 +1,655 @@
+#!/usr/bin/env python3
+"""One-door interface for the local-first CTF skill."""
+import argparse
+import importlib.util
+import ipaddress
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+from datetime import datetime
+from pathlib import Path
+
+if sys.platform == "win32":
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
+
+ROOT = Path(__file__).resolve().parent.parent
+PLAN = ROOT / "scripts" / "plan.py"
+VERSION = "3.0"
+FLAG_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9_]{1,24}\{[^}\n]{3,100}\}")
+GENERIC_FLAG_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{1,24}\{[^{}\r\n]+\}$")
+PLAN_DOC_RE = re.compile(r"<!-- plan: (\{.*?\}) -->", re.S)
+ID_PREFIX_RE = re.compile(r"^(\d+)[_\s-]")
+FLAG_ANY_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9_]{1,24}\{[^{}\r\n]{1,100}\}")
+SECRET_RE = re.compile(
+    r"(?i)\b(password|passwd|pwd|token|secret|api[_-]?key)\s*[:=]\s*\S+")
+SECRET_BARE_RE = re.compile(
+    r"(?i)\b(password|passwd|pwd|token|secret|api[_-]?key)\s+"
+    r"(?:(?:is|was)\s+)?(?=[^\s]*\d)(?=[^\s]{6,})\S+")
+JWT_RE = re.compile(
+    r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b")
+EMAIL_RE = re.compile(
+    r"(?i)\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+IPV4_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+IPV6_RE = re.compile(
+    r"(?i)(?<![0-9a-f:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?![0-9a-f:])")
+PRIVATE_KEY_RE = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
+AKIA_RE = re.compile(r"\bAKIA[0-9A-Z]{16}\b")
+LESSON_LINE_RE = re.compile(r"^- \d{4}-\d{2}-\d{2} \| (.*)$")
+MENU_ITEMS = [
+    "1) ทำข้อถัดไป",
+    "2) ดูคิวทั้งหมด",
+    "3) เริ่มโจทย์ใหม่",
+    "4) บันทึก flag",
+    "5) เขียน writeup",
+    "6) บันทึกบทเรียนใหม่",
+    "7) ตรวจระบบ",
+]
+
+
+def out_dir(arg):
+    return Path(arg).resolve() if arg else (Path.cwd() / "challenges")
+
+
+def run_plan(*args):
+    env = os.environ.copy()
+    env["PYTHONUTF8"] = "1"
+    return subprocess.run([sys.executable, str(PLAN), *args],
+                          text=True, encoding="utf-8",
+                          capture_output=True, check=False, env=env)
+
+
+def plan_error(r):
+    msg = (r.stderr or r.stdout or "").strip()
+    if msg:
+        print(msg, file=sys.stderr)
+    return r.returncode or 1
+
+
+def slugify(text):
+    return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_") or "challenge"
+
+
+def queue_rows(out):
+    r = run_plan("board", "--out", str(out), "--json")
+    try:
+        return json.loads(r.stdout)["rows"]
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return []
+
+
+def next_id(out):
+    nums = [int(r["id"]) for r in queue_rows(out)
+            if str(r.get("id", "")).isdigit()]
+    return "%03d" % ((max(nums) + 1) if nums else 1)
+
+
+def choose_id(out, preferred, chal_dir=None):
+    rows = queue_rows(out)
+    ids = {str(r.get("id")) for r in rows}
+    if preferred and preferred not in ids:
+        return preferred
+    if preferred and chal_dir:
+        for r in rows:
+            if str(r.get("id")) == preferred:
+                try:
+                    if Path(r.get("dir", "")).resolve() == Path(chal_dir).resolve():
+                        return preferred
+                except OSError:
+                    pass
+    return next_id(out)
+
+
+def read_metadata(path):
+    meta = {}
+    desc = ""
+    cj = path / "challenge.json"
+    if cj.exists():
+        try:
+            data = json.loads(cj.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            data = None
+        if isinstance(data, dict):
+            meta["name"] = data.get("name") or data.get("title")
+            meta["cat"] = data.get("category") or data.get("cat")
+            meta["points"] = data.get("value", data.get("points"))
+            desc = str(data.get("description") or "")
+    readme = path / "README.md"
+    text = desc
+    if readme.exists():
+        try:
+            text = readme.read_text(encoding="utf-8", errors="ignore") + "\n" + desc
+        except OSError:
+            pass
+    m = FLAG_RE.search(text)
+    meta["flag_format"] = m.group(0) if m else "unknown"
+    return meta
+
+
+def safe_join(base, name):
+    parts = [p for p in name.replace("\\", "/").split("/")
+             if p not in ("", ".", "..")]
+    if not parts:
+        raise ValueError("empty archive member")
+    target = base.joinpath(*parts)
+    base_s = str(base.resolve())
+    if os.path.commonpath([base_s, str(target.resolve())]) != base_s:
+        raise ValueError("zip slip: %s" % name)
+    return target
+
+
+def extract_zip(zpath, dest):
+    dest.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(zpath) as zf:
+        infos = [i for i in zf.infolist() if not i.is_dir()]
+        names = [i.filename.replace("\\", "/") for i in infos]
+        roots = {n.split("/", 1)[0] for n in names if "/" in n}
+        single_root = (len(roots) == 1 and
+                       all(n.startswith(next(iter(roots)) + "/") for n in names))
+        root = next(iter(roots)) if single_root else None
+        for info, name in zip(infos, names):
+            rel = name.split("/", 1)[1] if root and name.startswith(root + "/") else name
+            target = safe_join(dest, rel)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with zf.open(info) as src, open(target, "wb") as fh:
+                shutil.copyfileobj(src, fh)
+
+
+def cmd_menu(a):
+    out = out_dir(a.out)
+    print("Sunshine_AI_SKILL -> Activate")
+    print("Mode : CTF")
+    print("Attention. Systems check complete. All challenge queues are now online. "
+          "CTF testing protocol is active. Please stand by for your first instruction.")
+    rows = queue_rows(out) if (out / "STATE.md").exists() else []
+    if rows:
+        solved = sum(1 for r in rows if r.get("status") == "solved")
+        print("\nคิว: %d ข้อ | ทำแล้ว %d | ค้าง %d" % (
+            len(rows), solved, len(rows) - solved))
+    print()
+    for item in MENU_ITEMS:
+        print(item)
+    return 0
+
+
+def cmd_start(a):
+    out = out_dir(a.out)
+    if a.dir and a.zip:
+        print("[!] เลือกอย่างเดียว: --dir หรือ --zip", file=sys.stderr)
+        return 2
+    if not a.dir and not a.zip:
+        print("[!] ต้องระบุ --dir หรือ --zip", file=sys.stderr)
+        return 2
+
+    if a.zip:
+        zpath = Path(a.zip).expanduser().resolve()
+        if not zpath.is_file():
+            print("[!] ไม่พบไฟล์ zip: %s" % zpath, file=sys.stderr)
+            return 2
+        cid = choose_id(out, a.id)
+        dest = out / ("%s_%s" % (cid, slugify(a.name or zpath.stem)))
+        try:
+            extract_zip(zpath, dest)
+        except (zipfile.BadZipFile, ValueError, OSError) as e:
+            print("[!] แตก zip ไม่ได้: %s" % e, file=sys.stderr)
+            return 2
+        chal_dir = dest
+        meta = read_metadata(chal_dir)
+    else:
+        chal_dir = Path(a.dir).expanduser().resolve()
+        if not chal_dir.is_dir():
+            print("[!] ไม่พบโฟลเดอร์: %s" % chal_dir, file=sys.stderr)
+            return 2
+        meta = read_metadata(chal_dir)
+        preferred = a.id
+        if not preferred:
+            m = ID_PREFIX_RE.match(chal_dir.name)
+            preferred = m.group(1) if m else None
+        cid = choose_id(out, preferred, chal_dir)
+
+    name = a.name or meta.get("name")
+    if not name:
+        print("[!] ไม่พบชื่อโจทย์ — ระบุ --name <ชื่อ> "
+              "(หรือใส่ challenge.json)", file=sys.stderr)
+        return 2
+    cat = a.cat or meta.get("cat") or "misc"
+    points = a.points if a.points is not None else meta.get("points")
+    try:
+        points = int(points) if points is not None else 0
+    except (TypeError, ValueError):
+        points = 0
+    flag_format = meta.get("flag_format", "unknown")
+
+    r = run_plan("init", "--out", str(out))
+    if r.returncode != 0:
+        return plan_error(r)
+    r = run_plan("add", "--out", str(out), "--id", cid, "--name", name,
+                 "--cat", cat, "--points", str(points),
+                 "--dir", str(chal_dir))
+    if r.returncode != 0:
+        return plan_error(r)
+    r = run_plan("open", "--challenge", str(chal_dir), "--out", str(out),
+                 "--id", cid, "--name", name, "--cat", cat,
+                 "--points", str(points), "--flag-format", flag_format,
+                 "--goal", "ได้ flag จาก %s" % name)
+    if r.returncode != 0:
+        return plan_error(r)
+    print("[ok] %s" % chal_dir)
+    print("Next: python scripts/ctf.py next --out %s" % out)
+    return 0
+
+
+def cmd_board(a):
+    args = ["board", "--out", str(out_dir(a.out))]
+    if a.json:
+        args.append("--json")
+    r = run_plan(*args)
+    if r.returncode != 0:
+        return plan_error(r)
+    if r.stdout:
+        print(r.stdout, end="")
+    return 0
+
+
+def cmd_next(a):
+    args = ["next", "--out", str(out_dir(a.out))]
+    if a.json:
+        args.append("--json")
+    r = run_plan(*args)
+    if r.returncode != 0:
+        return plan_error(r)
+    text = (r.stdout or "").strip()
+    if a.json:
+        if text:
+            print(text)
+        return 0
+    if text.startswith("[i] no active"):
+        print("[i] ยังไม่มีโจทย์ที่ทำได้")
+        print("Next: python scripts/ctf.py start --dir <challenge folder>")
+    elif text:
+        print(text)
+    return 0
+
+
+def load_challenge_plan(ch):
+    p = ch / "PLAN.md"
+    if not p.exists():
+        raise FileNotFoundError(str(p))
+    m = PLAN_DOC_RE.search(p.read_text(encoding="utf-8"))
+    if not m:
+        raise ValueError("PLAN.md has no plan JSON")
+    return json.loads(m.group(1))
+
+
+def queue_for(ch, a):
+    if getattr(a, "out", None):
+        return Path(a.out).resolve()
+    try:
+        d = load_challenge_plan(ch)
+    except (OSError, ValueError, json.JSONDecodeError):
+        return None
+    q = d.get("queue")
+    return Path(q) if q else None
+
+
+def flag_matches(value, fmt):
+    if not value:
+        return False
+    fmt = str(fmt or "unknown").strip().replace("\\{", "{").replace("\\}", "}")
+    if fmt != "unknown" and "{" in fmt:
+        prefix = fmt.split("{", 1)[0].strip()
+        if prefix:
+            return bool(re.fullmatch(
+                re.escape(prefix) + r"\{[^{}\r\n]+\}", value))
+    return bool(GENERIC_FLAG_RE.match(value))
+
+
+def cmd_flag(a):
+    ch = Path(a.challenge).expanduser().resolve()
+    try:
+        d = load_challenge_plan(ch)
+    except (OSError, ValueError, json.JSONDecodeError) as e:
+        print("[!] อ่าน PLAN.md ไม่ได้: %s" % e, file=sys.stderr)
+        return 2
+    if not flag_matches(a.value, d.get("flag_format", "unknown")):
+        print("[!] flag ไม่ตรงรูปแบบ — ยังไม่บันทึก")
+        return 2
+    args = ["solve", "--challenge", str(ch), "--flag", a.value]
+    q = queue_for(ch, a)
+    if q:
+        args += ["--out", str(q)]
+    r = run_plan(*args)
+    if r.returncode != 0:
+        return plan_error(r)
+    print("[solved] %s" % d.get("id", ""))
+    return 0
+
+
+def cmd_status(a):
+    ch = Path(a.challenge).expanduser().resolve()
+    args = ["status", "--challenge", str(ch)]
+    q = queue_for(ch, a)
+    if q:
+        args += ["--out", str(q)]
+    r = run_plan(*args)
+    if r.returncode != 0:
+        return plan_error(r)
+    if r.stdout:
+        print(r.stdout, end="")
+    return 0
+
+
+def cmd_writeup(a):
+    ch = Path(a.challenge).expanduser().resolve()
+    try:
+        d = load_challenge_plan(ch)
+    except (OSError, ValueError, json.JSONDecodeError) as e:
+        print("[!] อ่าน PLAN.md ไม่ได้: %s" % e, file=sys.stderr)
+        return 2
+    p = ch / "WRITEUP.md"
+    if p.exists():
+        print("[i] already exists: %s" % p)
+        return 0
+    text = """# {name} - {cat}
+
+**Category:** {cat}
+**Points:** {points}
+**Event/Platform:** 
+**Author:** 
+
+#### TL;DR
+
+#### Challenge Description
+
+#### Recon
+
+#### Vulnerability
+
+#### Exploitation
+
+#### Getting the Flag
+
+#### Lessons Learned
+
+#### References
+""".format(name=d.get("name", ""), cat=d.get("cat", ""),
+           points=d.get("points", 0))
+    p.write_text(text, encoding="utf-8")
+    print("[ok] %s" % p)
+    return 0
+
+
+def notes_dir():
+    env = os.environ.get("CTF_NOTES_DIR")
+    return Path(env).expanduser() if env else Path.home() / ".ctf-skill" / "lessons"
+
+
+def lesson_file(project=False):
+    if project:
+        return Path.cwd() / "ctf-notes" / "lessons.md"
+    return notes_dir() / (datetime.now().strftime("%Y-%m") + ".md")
+
+
+def normalize_lesson(text):
+    return re.sub(r"\s+", " ", text).strip().casefold()
+
+
+def lesson_keys(content):
+    keys = set()
+    for line in content.splitlines():
+        m = LESSON_LINE_RE.match(line)
+        if not m:
+            continue
+        body = m.group(1)
+        keys.add(normalize_lesson(body))
+        keys.add(normalize_lesson(re.sub(r" \(evidence: .*\)$", "", body)))
+    return keys
+
+
+def non_loopback_ip(text):
+    for rx in (IPV4_RE, IPV6_RE):
+        for m in rx.finditer(text):
+            try:
+                ip = ipaddress.ip_address(m.group(0))
+            except ValueError:
+                continue
+            if not (ip.is_loopback or ip.is_unspecified):
+                return m.group(0)
+    return None
+
+
+def validate_lesson(text):
+    if FLAG_ANY_RE.search(text):
+        return "ห้ามบันทึก flag จริง"
+    if PRIVATE_KEY_RE.search(text) or AKIA_RE.search(text):
+        return "ห้ามบันทึก private key / cloud key"
+    if EMAIL_RE.search(text):
+        return "ห้ามบันทึก PII (อีเมล)"
+    if non_loopback_ip(text):
+        return "ห้ามบันทึก IP จริง"
+    if JWT_RE.search(text):
+        return "ห้ามบันทึก token"
+    if SECRET_RE.search(text) or SECRET_BARE_RE.search(text):
+        return "ห้ามบันทึก password/token/secret"
+    return None
+
+
+def cmd_learn(a):
+    project = bool(getattr(a, "project", False))
+    if getattr(a, "list", False) or getattr(a, "search", None):
+        p = lesson_file(project)
+        if not p.exists():
+            print("[i] no lessons yet: %s" % p)
+            return 0
+        lines = p.read_text(encoding="utf-8").splitlines()
+        if getattr(a, "search", None):
+            needle = a.search.casefold()
+            lines = [ln for ln in lines if needle in ln.casefold()]
+        for ln in lines[-20:]:
+            print(ln)
+        return 0
+
+    text = re.sub(r"\s+", " ", getattr(a, "text", "") or "").strip()
+    if not text:
+        print("[!] ต้องระบุ --text หรือ --list/--search", file=sys.stderr)
+        return 2
+    source = re.sub(r"\s+", " ", getattr(a, "source", "") or "").strip()
+    err = validate_lesson(text + (" " + source if source else ""))
+    if err:
+        print("[!] %s" % err)
+        return 2
+
+    p = lesson_file(project)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    existing = p.read_text(encoding="utf-8") if p.exists() else ""
+    if normalize_lesson(text) in lesson_keys(existing):
+        print("[i] already recorded: %s" % p)
+        return 0
+
+    entry = "- %s | %s" % (datetime.now().strftime("%Y-%m-%d"), text)
+    if source:
+        entry += " (evidence: %s)" % source
+    if not existing:
+        existing = ("# Lessons — project\n\n" if project
+                    else "# Lessons — %s\n\n" % datetime.now().strftime("%Y-%m"))
+    if not existing.endswith("\n"):
+        existing += "\n"
+    p.write_text(existing + entry + "\n", encoding="utf-8")
+    print("[ok] lesson saved: %s" % p)
+    return 0
+
+
+def doctor_checks(root, notes_dir):
+    checks = []
+
+    def add(level, name, detail):
+        checks.append((level, name, detail))
+
+    if sys.version_info >= (3, 10):
+        add("ok", "python", sys.version.split()[0])
+    else:
+        add("fail", "python",
+            "ต้องใช้ Python 3.10+ (พบ %s)" % sys.version.split()[0])
+
+    required = [
+        "SKILL.md",
+        "scripts/ctf.py",
+        "scripts/plan.py",
+        "references/playbooks/web.md",
+        "references/lessons/README.md",
+    ]
+    for rel in required:
+        p = Path(root) / rel
+        add("ok" if p.exists() else "fail", rel,
+            "found" if p.exists() else "missing")
+
+    nd = Path(notes_dir)
+    try:
+        nd.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=nd, prefix=".write-", delete=True):
+            pass
+        add("ok", "notes dir", str(nd))
+    except OSError as e:
+        add("fail", "notes dir", str(e))
+
+    try:
+        with tempfile.NamedTemporaryFile(dir=Path.cwd(), prefix=".ctf-write-",
+                                         delete=True):
+            pass
+        add("ok", "cwd writable", str(Path.cwd()))
+    except OSError as e:
+        add("fail", "cwd writable", str(e))
+
+    try:
+        has_requests = importlib.util.find_spec("requests") is not None
+    except (ImportError, ValueError):
+        has_requests = False
+    if has_requests:
+        add("ok", "requests", "installed")
+    else:
+        add("warn", "requests", "optional: python -m pip install requests")
+
+    obsolete = [
+        "scripts/ctfd_common.py",
+        "scripts/fetch_ctf.py",
+        "scripts/submit_flag.py",
+        "references/TRAINING.md",
+        "scripts/check_training_links.py",
+    ]
+    found = [rel for rel in obsolete if (Path(root) / rel).exists()]
+    if found:
+        for rel in found:
+            add("fail", "obsolete", "%s still present" % rel)
+    else:
+        add("ok", "obsolete", "none")
+
+    try:
+        text = (Path(root) / "SKILL.md").read_text(encoding="utf-8")
+        m = re.search(r'(?m)^\s*version:\s*"?([^\s"]+)"?\s*$', text)
+        ver = m.group(1) if m else "unknown"
+    except OSError:
+        ver = "unknown"
+    add("ok" if ver == VERSION else "warn", "version",
+        "%s (expected %s)" % (ver, VERSION))
+
+    return checks
+
+
+def cmd_doctor(a):
+    checks = doctor_checks(ROOT, notes_dir())
+    labels = {"ok": "[ok]", "warn": "[warn]", "fail": "[FAIL]"}
+    for level, name, detail in checks:
+        print("%-7s %-32s %s" % (labels.get(level, level), name, detail))
+    fails = sum(1 for level, _, _ in checks if level == "fail")
+    warns = sum(1 for level, _, _ in checks if level == "warn")
+    print("\n%d ok, %d warn, %d fail" % (
+        len(checks) - fails - warns, warns, fails))
+    return 1 if fails else 0
+
+
+def cmd_version(a):
+    print(VERSION)
+    return 0
+
+
+def add_out(p):
+    p.add_argument("--out", default=argparse.SUPPRESS,
+                   help="queue folder (default ./challenges)")
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="CTF skill one-door CLI")
+    ap.add_argument("--out", default=None,
+                    help="queue folder (default ./challenges)")
+    ap.set_defaults(fn=cmd_menu)
+    sub = ap.add_subparsers(dest="cmd")
+
+    p = sub.add_parser("menu", help="show the one-door menu")
+    add_out(p)
+    p.set_defaults(fn=cmd_menu)
+
+    p = sub.add_parser("start", help="adopt a challenge folder or zip")
+    add_out(p)
+    p.add_argument("--dir")
+    p.add_argument("--zip")
+    p.add_argument("--id")
+    p.add_argument("--name")
+    p.add_argument("--cat", default=None)
+    p.add_argument("--points", type=int, default=None)
+    p.set_defaults(fn=cmd_start)
+
+    p = sub.add_parser("board", help="show the queue")
+    add_out(p)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_board)
+
+    p = sub.add_parser("next", help="show the best next challenge")
+    add_out(p)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_next)
+
+    p = sub.add_parser("flag", help="validate and record a solved flag")
+    add_out(p)
+    p.add_argument("--challenge", required=True)
+    p.add_argument("--value", required=True)
+    p.set_defaults(fn=cmd_flag)
+
+    p = sub.add_parser("status", help="show budget and blockers")
+    add_out(p)
+    p.add_argument("--challenge", required=True)
+    p.set_defaults(fn=cmd_status)
+
+    p = sub.add_parser("writeup", help="create a WRITEUP.md skeleton")
+    add_out(p)
+    p.add_argument("--challenge", required=True)
+    p.set_defaults(fn=cmd_writeup)
+
+    p = sub.add_parser("learn", help="record a lesson (ask the user first)")
+    p.add_argument("--text")
+    p.add_argument("--source")
+    p.add_argument("--project", action="store_true")
+    p.add_argument("--list", action="store_true")
+    p.add_argument("--search")
+    p.set_defaults(fn=cmd_learn)
+
+    p = sub.add_parser("doctor", help="check the install")
+    p.set_defaults(fn=cmd_doctor)
+
+    p = sub.add_parser("version", help="print the skill version")
+    p.set_defaults(fn=cmd_version)
+
+    a = ap.parse_args(argv)
+    if not hasattr(a, "out"):
+        a.out = None
+    return a.fn(a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

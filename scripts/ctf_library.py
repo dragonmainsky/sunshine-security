@@ -13,9 +13,10 @@ from datetime import datetime
 from pathlib import Path
 
 SKIP_DIRS = {"scripts", "__pycache__", ".git", ".superpowers"}
-SKIP_NAMES = {"jaillbrak.md", ".DS_Store"}
+SKIP_NAMES = {"jaillbrak.md", ".ds_store"}
 NAME_RE = re.compile(r"(?m)^name:\s*['\"]?([^'\"\n]+)")
 DESC_RE = re.compile(r"(?m)^description:\s*['\"]?([^'\"\n]+)")
+FRONTMATTER_RE = re.compile(r"(?s)^---\s*\n(.*?)\n---\s*(?:\n|$)")
 
 
 def home_dir() -> Path:
@@ -28,33 +29,45 @@ def library_dir() -> Path:
 
 
 def _is_skipped(rel: Path) -> bool:
-    if any(part in SKIP_DIRS for part in rel.parts):
+    folded = [part.casefold() for part in rel.parts]
+    if any(part in SKIP_DIRS for part in folded):
         return True
-    name = rel.name
+    name = rel.name.casefold()
     if name in SKIP_NAMES:
         return True
-    return not (name.endswith(".md") or name == "LICENSE" or
-                name.startswith("LICENSE."))
+    if name == "license":
+        return False
+    if name.startswith("license."):
+        return Path(name).suffix not in (".md", ".txt")
+    return not name.endswith(".md")
 
 
 def _frontmatter(text: str):
-    name = NAME_RE.search(text)
-    desc = DESC_RE.search(text)
+    text = text.lstrip("\ufeff")
+    block = FRONTMATTER_RE.match(text)
+    if not block:
+        return "", ""
+    body = block.group(1)
+    name = NAME_RE.search(body)
+    desc = DESC_RE.search(body)
     return ((name.group(1).strip() if name else ""),
             (desc.group(1).strip() if desc else ""))
 
 
 def _build_index(dest: Path, source: Path) -> list[dict]:
     entries = []
-    for skill in sorted(dest.rglob("SKILL.md")):
-        rel = skill.relative_to(dest)
+    for doc in sorted(dest.rglob("*.md")):
+        rel = doc.relative_to(dest)
+        if rel.as_posix() == "SOURCE.md":
+            continue
         try:
-            text = skill.read_text(encoding="utf-8", errors="ignore")
+            text = doc.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             text = ""
         name, desc = _frontmatter(text)
+        fallback = rel.parent.name if rel.name == "SKILL.md" else rel.stem
         entries.append({
-            "name": name or skill.parent.name,
+            "name": name or fallback,
             "description": desc,
             "path": rel.as_posix(),
         })
@@ -129,17 +142,12 @@ def load_index(dest: Path | None = None) -> list[dict]:
 
 def _entry_text(dest: Path, entry: dict) -> str:
     path = dest / entry.get("path", "")
-    root = path.parent
-    chunks = []
-    if path.exists():
-        chunks.append(path.read_text(encoding="utf-8", errors="ignore"))
-    if root.exists():
-        for f in root.rglob("*.md"):
-            try:
-                chunks.append(f.read_text(encoding="utf-8", errors="ignore"))
-            except OSError:
-                continue
-    return "\n".join(chunks).casefold()
+    if not path.exists():
+        return ""
+    try:
+        return path.read_text(encoding="utf-8", errors="ignore").casefold()
+    except OSError:
+        return ""
 
 
 def search(query: str, limit: int = 20, dest: Path | None = None) -> list[dict]:

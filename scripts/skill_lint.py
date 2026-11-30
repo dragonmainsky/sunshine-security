@@ -98,12 +98,31 @@ def check_budgets():
     info.append("markdown total: %.1f KB" % (total / 1024))
 
 
+def _optional_runtime_tool(raw: str) -> bool:
+    if not raw.startswith("tools/"):
+        return False
+    try:
+        from tool_manager import PRESETS
+    except ImportError:
+        try:
+            from scripts.tool_manager import PRESETS
+        except ImportError:
+            return False
+    name = Path(raw).name
+    for preset_name, info in PRESETS.items():
+        if name in (info.get("name"), preset_name, preset_name + ".py"):
+            return True
+    return False
+
+
 def check_paths():
     for f in md_files():
         text = f.read_text(encoding="utf-8")
         for m in PATH_RE.finditer(text):
             raw = m.group(0).rstrip(".,);:`'\"")
             if any(t in raw for t in ("<", "*", "YYYY", "NNN", "...", "xxx", "XXX")):
+                continue
+            if _optional_runtime_tool(raw):
                 continue
             target = ROOT / raw
             if not target.exists():

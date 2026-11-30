@@ -6,6 +6,7 @@ param(
     [switch]$All,
     [switch]$Yes,
     [switch]$NoRequests,
+    [switch]$KeepLegacy,
     [switch]$DryRun
 )
 
@@ -174,7 +175,10 @@ try {
         $installed = Join-Path $target $SkillName
         $legacy = Join-Path $target "ctf-skill-by-sunshine"
         if (Test-Path -LiteralPath $legacy) {
-            Write-Step "legacy ctf-skill-by-sunshine left in place: $legacy"
+            if (-not $KeepLegacy) {
+                throw "legacy ctf-skill-by-sunshine detected: duplicate triggers. Remove it or rerun with -KeepLegacy."
+            }
+            Write-Step "legacy ctf-skill-by-sunshine kept (-KeepLegacy): $legacy"
         }
         if ($DryRun) {
             Write-Step "DRY: create $target"

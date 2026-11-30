@@ -37,6 +37,11 @@ class Handler(BaseHTTPRequestHandler):
                 "id": 1, "name": "demo",
                 "files": [{"id": 1, "name": "a.txt",
                            "url": "/api/v1/files/1"}]}})
+        elif self.path == "/api/v1/challenges/2":
+            self._send(200, {"success": True, "data": {
+                "id": 2, "name": "cross",
+                "files": [{"id": 2, "name": "b.txt",
+                           "url": self.server.cross_url + "/steal"}]}})
         elif self.path == "/api/v1/files/1":
             self._send(200, b"demo-file", "application/octet-stream")
         else:
@@ -57,18 +62,41 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, {"success": False})
 
 
+class CrossHandler(BaseHTTPRequestHandler):
+    records = []
+
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        self.records.append(("GET", self.path,
+                             self.headers.get("Authorization")))
+        body = b"cross"
+        self.send_response(200)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
 class CtfdTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        cls.cross = ThreadingHTTPServer(("127.0.0.1", 0), CrossHandler)
+        cls.server.cross_url = "http://127.0.0.1:%d" % cls.cross.server_address[1]
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.cross_thread = threading.Thread(target=cls.cross.serve_forever, daemon=True)
         cls.thread.start()
+        cls.cross_thread.start()
         cls.url = "http://127.0.0.1:%d" % cls.server.server_address[1]
 
     @classmethod
     def tearDownClass(cls):
         cls.server.shutdown()
+        cls.cross.shutdown()
         cls.server.server_close()
+        cls.cross.server_close()
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -76,6 +104,7 @@ class CtfdTests(unittest.TestCase):
         self.home = self.base / "home"
         self.env = {**os.environ, "SUNSHINE_SECURITY_HOME": str(self.home)}
         Handler.records = []
+        CrossHandler.records = []
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -110,6 +139,18 @@ class CtfdTests(unittest.TestCase):
         r = self.cli("ctfd", "download", "--id", "1", "--dest", str(dest))
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual((dest / "a.txt").read_bytes(), b"demo-file")
+        self.assertTrue(any(rec[2] == "Token secret-token-123"
+                            for rec in Handler.records
+                            if rec[1] == "/api/v1/files/1"))
+
+    def test_cross_origin_download_does_not_send_token(self):
+        self.configure()
+        dest = self.base / "cross-files"
+        r = self.cli("ctfd", "download", "--id", "2", "--dest", str(dest))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual((dest / "b.txt").read_bytes(), b"cross")
+        self.assertTrue(any(rec[0] == "GET" for rec in CrossHandler.records))
+        self.assertTrue(all(rec[2] is None for rec in CrossHandler.records))
 
     def test_submit_requires_confirmation(self):
         self.configure()

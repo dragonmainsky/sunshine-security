@@ -18,6 +18,25 @@ class CTFdError(Exception):
     pass
 
 
+def _same_origin(a: str, b: str) -> bool:
+    pa = urllib.parse.urlparse(a)
+    pb = urllib.parse.urlparse(b)
+    return (pa.scheme.lower(), pa.netloc.lower()) == (
+        pb.scheme.lower(), pb.netloc.lower())
+
+
+class _SafeRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None and not _same_origin(new.full_url, req.full_url):
+            new.headers.pop("Authorization", None)
+            new.unredirected_hdrs.pop("Authorization", None)
+        return new
+
+
+_OPENER = urllib.request.build_opener(_SafeRedirect)
+
+
 def config_path() -> Path:
     return home_dir() / "config.json"
 
@@ -60,7 +79,7 @@ def api(cfg: dict, endpoint: str, method: str = "GET",
     if body is not None:
         req.add_header("Content-Type", "application/json")
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with _OPENER.open(req, timeout=30) as resp:
             payload = resp.read()
     except urllib.error.HTTPError as e:
         raise CTFdError("CTFd HTTP %s for %s" % (e.code, endpoint))
@@ -98,9 +117,10 @@ def download_challenge_files(cfg: dict, challenge_id: int,
         if name in ("", ".", ".."):
             continue
         req = urllib.request.Request(url)
-        req.add_header("Authorization", "Token %s" % cfg["token"])
+        if _same_origin(url, cfg["url"]):
+            req.add_header("Authorization", "Token %s" % cfg["token"])
         try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
+            with _OPENER.open(req, timeout=30) as resp:
                 blob = resp.read()
         except (urllib.error.HTTPError, urllib.error.URLError) as e:
             raise CTFdError("download failed for %s: %s" % (name, e))

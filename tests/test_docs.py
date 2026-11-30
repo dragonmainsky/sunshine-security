@@ -1,5 +1,6 @@
 import re
 import shlex
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -63,6 +64,14 @@ class DocsTests(unittest.TestCase):
             (ROOT / "references" / "playbooks" / "security" / "README.md").exists())
         self.assertTrue((ROOT / "references" / "weird-case.md").exists())
 
+    def test_security_readme_links_resolve(self):
+        readme = ROOT / "references" / "playbooks" / "security" / "README.md"
+        text = readme.read_text(encoding="utf-8")
+        links = re.findall(r"\]\((\.\.?/[^)#]+)\)", text)
+        self.assertTrue(links)
+        for link in links:
+            self.assertTrue((readme.parent / link).resolve().exists(), link)
+
     def test_natural_language_trigger(self):
         self.assertIn("ช่วยแก้ CTF", self.text)
 
@@ -81,6 +90,7 @@ class DocsTests(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8").lower()
         self.assertIn("ctfd", readme)
         self.assertIn("ยืนยัน", readme)
+        self.assertNotIn("ไม่มี login / fetch / submit อัตโนมัติ", readme)
 
     def test_operating_loop_documents_lesson_capture(self):
         text = (ROOT / "references" / "operating-loop.md").read_text(
@@ -96,6 +106,20 @@ class DocsTests(unittest.TestCase):
     def test_skill_lint_passes(self):
         r = run(ROOT / "scripts" / "skill_lint.py", "--strict")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_skill_lint_passes_without_runtime_tools(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dst = Path(tmpdir) / "skill"
+            shutil.copytree(
+                ROOT, dst,
+                ignore=shutil.ignore_patterns(".git", ".superpowers", "__pycache__"))
+            for name in ("strings.py", "factordb.py", "jwt_tool.py",
+                         "stegsolve.jar", "rockyou-10k.txt"):
+                p = dst / "tools" / name
+                if p.exists():
+                    p.unlink()
+            r = run(dst / "scripts" / "skill_lint.py", "--strict")
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_readme_has_install_and_menu(self):
         text = (ROOT / "README.md").read_text(encoding="utf-8")

@@ -45,13 +45,17 @@ try {
     Assert (-not (Test-Path "$private\alpha\scripts")) "reference scripts imported"
     Assert (-not (Test-Path "$private\jaillbrak.md")) "jailbreak imported"
 
-    # legacy ctf-skill-by-sunshine is left alone
+    # legacy ctf-skill-by-sunshine requires explicit consent
     $legacyDest = Join-Path $tmp "legacy"
     New-Item -ItemType Directory -Path (Join-Path $legacyDest "ctf-skill-by-sunshine") -Force | Out-Null
     Set-Content -Path (Join-Path $legacyDest "ctf-skill-by-sunshine\SKILL.md") -Value "old"
     & powershell -ExecutionPolicy Bypass -File "$src\install.ps1" `
-        -Source $src -Dest $legacyDest -NoRequests -Yes
-    Assert ($LASTEXITCODE -eq 0) "legacy install exit $LASTEXITCODE"
+        -Source $src -Dest $legacyDest -NoRequests -Yes *> $null
+    Assert ($LASTEXITCODE -ne 0) "legacy duplicate trigger was accepted"
+    Assert (Test-Path "$legacyDest\ctf-skill-by-sunshine\SKILL.md") "legacy skill was deleted"
+    & powershell -ExecutionPolicy Bypass -File "$src\install.ps1" `
+        -Source $src -Dest $legacyDest -NoRequests -Yes -KeepLegacy *> $null
+    Assert ($LASTEXITCODE -eq 0) "legacy keep consent failed"
     Assert (Test-Path "$legacyDest\ctf-skill-by-sunshine\SKILL.md") "legacy skill was deleted"
 
     # dry run creates nothing

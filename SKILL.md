@@ -66,7 +66,7 @@ python ${SKILL_DIR}/scripts/ctf.py start --zip ./001_name.zip --name name
 ```
 
 - `start` อ่าน `README.md` / `challenge.json` เพื่อดึงชื่อ หมวด คะแนน และ flag format; ถ้าขาดให้ถามชื่อ/หมวด/คะแนน
-- `start` สร้าง `PLAN.md` + เพิ่มข้อลง `STATE.md`; ไม่มี login/fetch จากแพลตฟอร์มใด ๆ; ผู้ใช้ชี้โฟลเดอร์หรือ zip เอง
+- `start` สร้าง `PLAN.md` + เพิ่มข้อลง `STATE.md`; ไม่มี login อัตโนมัติ (CTFd เป็น opt-in); ผู้ใช้ชี้โฟลเดอร์หรือ zip เอง
 
 ### Mode 1 — แก้โจทย์
 

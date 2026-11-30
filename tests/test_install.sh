@@ -29,10 +29,15 @@ test -f "$tmp/home/library/hex/alpha/SKILL.md"
 test ! -d "$tmp/home/library/hex/alpha/scripts"
 test ! -f "$tmp/home/library/hex/jaillbrak.md"
 
-# legacy skill is left in place
+# legacy skill requires explicit consent
 mkdir -p "$tmp/legacy/ctf-skill-by-sunshine"
 echo old > "$tmp/legacy/ctf-skill-by-sunshine/SKILL.md"
-"$tmp/src/install.sh" --source "$tmp/src" --dest "$tmp/legacy" --no-requests --yes
+if "$tmp/src/install.sh" --source "$tmp/src" --dest "$tmp/legacy" --no-requests --yes >/dev/null 2>&1; then
+    echo "legacy duplicate trigger was accepted" >&2
+    exit 1
+fi
+test -f "$tmp/legacy/ctf-skill-by-sunshine/SKILL.md"
+"$tmp/src/install.sh" --source "$tmp/src" --dest "$tmp/legacy" --no-requests --yes --keep-legacy >/dev/null
 test -f "$tmp/legacy/ctf-skill-by-sunshine/SKILL.md"
 
 "$tmp/src/install.sh" --source "$tmp/src" --dest "$tmp/dry" --no-requests --yes --dry-run

@@ -17,7 +17,7 @@
 
 ## ไม่ทำอะไร
 
-- ไม่มี login / fetch / submit อัตโนมัติกับแพลตฟอร์ม CTF ใด ๆ
+- ไม่มี login อัตโนมัติ; CTFd เป็น opt-in (API token) และ submit ต้องยืนยันก่อน
 - ไม่มีโหมด training / ladder
 - ไม่ auto-solve และไม่ browser automation
 - ไม่พึ่ง npm/pip package เป็นตัวติดตั้ง — ใช้ shell installer
@@ -63,6 +63,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Source . -Dest "$HOME\.c
 |---|---|---|
 | `-Dest <path>` | `--dest <path>` | โฟลเดอร์ปลายทาง |
 | `-ReferenceSource <path>` | `--reference-source <path>` | import private reference หลังติดตั้ง |
+| `-KeepLegacy` | `--keep-legacy` | ยอมให้สกิลเก่า coexist (มี trigger ซ้ำ) |
 | `-All` | `--all` | ติดตั้งทุก agent ที่ตรวจพบ |
 | `-Yes` | `--yes` | ไม่ถามยืนยัน |
 | `-NoRequests` | `--no-requests` | ข้าม `requests` |

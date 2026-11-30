@@ -10,6 +10,7 @@ ALL=0
 YES=0
 NO_REQUESTS=0
 DRY_RUN=0
+KEEP_LEGACY=0
 TMP_DIRS=()
 PY=""
 BACKUP_ROOT="${CTF_BACKUP_DIR:-$HOME/.sunshine-security/backups}"
@@ -32,6 +33,7 @@ Usage: install.sh [options]
   --source PATH    skill folder or .zip (default: download main.zip)
   --dest PATH      install root (default: detected agent skills dirs)
   --reference-source PATH  optional docs-only private reference to import
+  --keep-legacy   allow an existing ctf-skill-by-sunshine to coexist
   --all            install to all default agent dirs
   --yes            assume yes (including optional requests install)
   --no-requests    skip the optional requests check
@@ -155,6 +157,8 @@ while [ $# -gt 0 ]; do
             REFERENCE_SOURCE="$2"; shift 2 ;;
         --reference-source=*)
             REFERENCE_SOURCE="${1#*=}"; shift ;;
+        --keep-legacy)
+            KEEP_LEGACY=1; shift ;;
         --all)
             ALL=1; shift ;;
         --yes)
@@ -198,7 +202,11 @@ fi
 for target in "${TARGETS[@]}"; do
     installed="$target/$SKILL_NAME"
     if [ -e "$target/ctf-skill-by-sunshine" ]; then
-        log "legacy ctf-skill-by-sunshine left in place: $target/ctf-skill-by-sunshine"
+        if [ "$KEEP_LEGACY" = 1 ]; then
+            log "legacy ctf-skill-by-sunshine kept (--keep-legacy): $target/ctf-skill-by-sunshine"
+        else
+            die "legacy ctf-skill-by-sunshine detected: duplicate triggers; remove it or use --keep-legacy"
+        fi
     fi
 
     if [ "$DRY_RUN" = 1 ]; then

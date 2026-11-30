@@ -1,7 +1,7 @@
 # Security Library
 
 This is the landing page for Security Library mode. The domain map lives at
-[`references/domains/INDEX.md`](../domains/INDEX.md); open only the domain that
+[`references/domains/INDEX.md`](../../domains/INDEX.md); open only the domain that
 owns the hard part of the task.
 
 ## Status

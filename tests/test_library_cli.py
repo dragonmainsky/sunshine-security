@@ -41,6 +41,7 @@ class LibraryCliTests(unittest.TestCase):
 
         r = self.cli("library", "search", "parser")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("[reference only]", r.stdout)
         self.assertIn("alpha", r.stdout)
         self.assertIn("alpha/SKILL.md", r.stdout)
 
@@ -75,6 +76,7 @@ class LibraryCliTests(unittest.TestCase):
         r = self.cli("library", "search", "parser", "--json")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         data = json.loads(r.stdout)
+        self.assertIn("reference_only", data)
         self.assertTrue(any(e["name"] == "alpha" for e in data["entries"]))
 
     def test_missing_library_status_is_clean(self):

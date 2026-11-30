@@ -107,6 +107,30 @@ class DocsTests(unittest.TestCase):
         text = (ROOT / ".gitignore").read_text(encoding="utf-8")
         self.assertNotIn("ctfd", text.lower())
 
+    def test_gitignore_protects_private_state(self):
+        text = (ROOT / ".gitignore").read_text(encoding="utf-8")
+        self.assertIn(".sunshine-security/", text)
+        self.assertIn("config.json", text)
+
+    def test_shipped_docs_have_no_private_source_markers(self):
+        paths = [ROOT / "SKILL.md", ROOT / "README.md"]
+        paths += list((ROOT / "references").rglob("*.md"))
+        for path in paths:
+            text = path.read_text(encoding="utf-8").lower()
+            self.assertNotIn("jaillbrak", text, str(path))
+            self.assertNotIn("hex-skill-main", text, str(path))
+
+    def test_skill_documents_both_modes_and_trust_rule(self):
+        self.assertIn("Security Library", self.text)
+        self.assertIn("private reference", self.text.lower())
+        self.assertIn("data", self.text.lower())
+        self.assertIn("instruction", self.text.lower())
+
+    def test_lint_requires_library_modules(self):
+        text = (ROOT / "scripts" / "skill_lint.py").read_text(encoding="utf-8")
+        self.assertIn("ctf_library.py", text)
+        self.assertIn("ctfd_client.py", text)
+
     def test_readme_quickstart_commands_run(self):
         text = (ROOT / "README.md").read_text(encoding="utf-8")
         commands = re.findall(

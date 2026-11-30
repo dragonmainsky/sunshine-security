@@ -17,6 +17,10 @@ writeups/private/
 # Tool manager runtime state
 tools/.checksums.json
 
+# Sunshine private state
+.sunshine-security/
+config.json
+
 # Editors / OS
 .vscode/
 .idea/

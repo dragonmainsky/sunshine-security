@@ -20,7 +20,7 @@
 | Go binary | `go:buildid` -> `redress`/`GoReSym`, หา `main.` |
 | .NET | `dnSpy` / `ilspycmd` |
 | Java/JAR | `jadx`, `cfr`, `procyon` |
-| Flutter APK (`libapp.so` + `assets/**.bin` DPK2) | `blutter`/`reFlutter` -> `references/playbooks/mobile.md` |
+| Flutter APK (`libapp.so` + `assets/**.bin` DPK2) | `blutter`/`reFlutter` -> `references/playbooks/ctf/mobile.md` |
 | Python packaged (PyInstaller) | `pyinstxtractor` + `decompyle3` |
 | anti-debug | patch `ptrace` check / ใช้ `LD_PRELOAD` |
 | flag ถูก build จาก input | เขียน solver ตาม transform แล้วรันย้อน |

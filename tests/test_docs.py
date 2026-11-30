@@ -38,7 +38,30 @@ class DocsTests(unittest.TestCase):
     def test_playbook_index_is_complete(self):
         for name in ("web", "reverse", "crypto", "forensics", "pwn", "misc",
                      "mobile"):
-            self.assertIn("references/playbooks/%s.md" % name, self.text)
+            self.assertIn("references/playbooks/ctf/%s.md" % name, self.text)
+
+    def test_ctf_playbooks_live_under_ctf(self):
+        for name in ("web", "reverse", "crypto", "forensics", "pwn", "misc",
+                     "mobile"):
+            self.assertTrue(
+                (ROOT / "references" / "playbooks" / "ctf" / (name + ".md")).exists())
+
+    def test_domain_index_has_fourteen_domains(self):
+        text = (ROOT / "references" / "domains" / "INDEX.md").read_text(
+            encoding="utf-8")
+        for name in ("Web & API", "Network & Infrastructure",
+                     "Active Directory & Identity", "Cloud & Containers",
+                     "Endpoint & Malware Analysis", "DFIR & Threat Hunting",
+                     "Red Team & Adversary Simulation", "Bug Bounty",
+                     "AppSec & DevSecOps", "AI/LLM Security", "OT/ICS & IoT",
+                     "GRC Risk & Compliance", "Cryptography & PKI",
+                     "Mobile Security"):
+            self.assertIn(name, text)
+
+    def test_security_mode_has_landing_pages(self):
+        self.assertTrue(
+            (ROOT / "references" / "playbooks" / "security" / "README.md").exists())
+        self.assertTrue((ROOT / "references" / "weird-case.md").exists())
 
     def test_natural_language_trigger(self):
         self.assertIn("ช่วยแก้ CTF", self.text)

@@ -17,7 +17,7 @@ Spawn เฉพาะเมื่อเข้าเงื่อนไขใน `
 CTF <category> worker. Target: <path> (อ่าน README.md + challenge.json ก่อน).
 <ถ้ามี: PLAN.md ของ coordinator + hypothesis ที่ต้องการให้ทดสอบ>
 OS: <windows|linux>. Shell: <PowerShell|Bash>. ถ้าคำสั่งยาว ให้เขียน exploit.py แล้วรัน.
-Playbook: references/playbooks/<cat>.md (อ่านเฉพาะไฟล์นี้ ไม่ต้องอ่านทั้ง skill).
+Playbook: references/playbooks/ctf/<cat>.md (อ่านเฉพาะไฟล์นี้ ไม่ต้องอ่านทั้ง skill).
 Budget: 3 probes ต่อ hypothesis, 12 actions. ครบแล้วหยุดและรายงาน.
 
 คืนรูปแบบนี้เท่านั้น (<= 6 บรรทัด):

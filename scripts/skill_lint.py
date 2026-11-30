@@ -152,7 +152,7 @@ def check_playbooks():
         err("references/playbooks missing")
         return
     skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
-    for f in sorted(pb_dir.glob("*.md")):
+    for f in sorted(pb_dir.rglob("*.md")):
         if f.name not in skill:
             err("playbook %s ไม่ถูกอ้างถึงใน SKILL.md (ตาราง index)" % rel(f))
     if not (ROOT / "references" / "lessons" / "README.md").exists():

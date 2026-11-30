@@ -519,7 +519,9 @@ def doctor_checks(root, notes_dir):
         "SKILL.md",
         "scripts/ctf.py",
         "scripts/plan.py",
-        "references/playbooks/web.md",
+        "references/playbooks/ctf/web.md",
+        "references/domains/INDEX.md",
+        "references/weird-case.md",
         "references/lessons/README.md",
     ]
     for rel in required:

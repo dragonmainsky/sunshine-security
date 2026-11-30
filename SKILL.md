@@ -98,7 +98,7 @@ Next: [action เดียว + payload/คำสั่งพร้อมรั�
 | ไฟล์ | อ่านเมื่อ |
 |---|---|
 | `references/operating-loop.md` | เริ่มโจทย์ข้อแรก / หลัง context compact / รู้สึกว่าวน |
-| `references/playbooks/<cat>.md` | เริ่มโจทย์หมวดนั้น (อ่านไฟล์เดียว ไม่ต้องอ่านหมวดอื่น) |
+| `references/playbooks/ctf/<cat>.md` | เริ่มโจทย์หมวดนั้น (อ่านไฟล์เดียว ไม่ต้องอ่านหมวดอื่น) |
 | `references/os-matrix.md` | ไม่แน่ใจคำสั่งข้าม OS |
 | `references/writeup-template.md` | ได้ flag แล้ว หรือถูกสั่งให้เขียน writeup |
 | `references/worker-prompt.md` | จะ spawn subagent |
@@ -111,13 +111,13 @@ Next: [action เดียว + payload/คำสั่งพร้อมรั�
 
 | อาการ | ไฟล์ |
 |---|---|
-| URL, netcat http, source web | `references/playbooks/web.md` |
-| binary, APK, .NET, JAR, wasm | `references/playbooks/reverse.md` |
-| string/ciphertext/RSA/hash | `references/playbooks/crypto.md` |
-| ภาพ/เสียง/เอกสาร/zip/pcap/memory | `references/playbooks/forensics.md` |
-| ELF + remote + "ให้ shell" | `references/playbooks/pwn.md` |
-| ปริศนา/encoding/jail/OSINT | `references/playbooks/misc.md` |
-| APK/Flutter/mobile app | `references/playbooks/mobile.md` |
+| URL, netcat http, source web | `references/playbooks/ctf/web.md` |
+| binary, APK, .NET, JAR, wasm | `references/playbooks/ctf/reverse.md` |
+| string/ciphertext/RSA/hash | `references/playbooks/ctf/crypto.md` |
+| ภาพ/เสียง/เอกสาร/zip/pcap/memory | `references/playbooks/ctf/forensics.md` |
+| ELF + remote + "ให้ shell" | `references/playbooks/ctf/pwn.md` |
+| ปริศนา/encoding/jail/OSINT | `references/playbooks/ctf/misc.md` |
+| APK/Flutter/mobile app | `references/playbooks/ctf/mobile.md` |
 
 ## Tools
 

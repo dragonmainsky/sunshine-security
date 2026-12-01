@@ -1,48 +1,48 @@
 # Cryptography
 
-**When:** ได้ string / ไฟล์ key / พารามิเตอร์ RSA / ciphertext / hash
+**When:** you have a string / key file / RSA parameters / ciphertext / hash
 
-## Classify ก่อน (ทำตามลำดับนี้ อย่าข้าม)
+## Classify first (follow this order, do not skip)
 
-| ลักษณะ | น่าจะเป็น | ทำอะไร |
+| Shape | Likely | Action |
 |---|---|---|
-| `%25`, `%2F` ปน | URL encode ซ้อน | `unquote` 2 รอบ |
-| `A-Za-z0-9+/=` ยาว, หาร 4 ลงตัว | Base64 | decode |
-| `A-Z2-7=` ยาว หาร 8 ลงตัว | Base32 | decode |
-| ไม่มี `0 O I l` ยาว 20+ | Base58 | `b58decode` |
-| มี `? & . @ ]` ยาวไม่หาร 5 | Base85/Ascii85 | `a85decode` |
-| `0-9a-f` คู่ ยาวคู่ | Hex | `bytes.fromhex` |
-| ASCII ปนอักขระพิเศษ | ROT47 | `codecs` manual |
-| `0/1` กลุ่มละ 8 | Binary | `chr(int(b,2))` |
-| ตัวอักษรบน-ล่างปน, เว้นวรรคเป็นคำ | Caesar/ROT/Atbash/Vigenère | brute ตามตารางล่าง |
-| `n e c` / PEM | RSA | checklist ล่าง |
-| ciphertext ยาวทวีคูณ 16 | AES block | ดู mode |
+| `%25`, `%2F` mixed in | double URL encoding | `unquote` twice |
+| long `A-Za-z0-9+/=`, length divisible by 4 | Base64 | decode |
+| long `A-Z2-7=`, length divisible by 8 | Base32 | decode |
+| no `0 O I l`, 20+ chars | Base58 | `b58decode` |
+| contains `? & . @ ]`, length not divisible by 5 | Base85/Ascii85 | `a85decode` |
+| `0-9a-f` pairs, even length | Hex | `bytes.fromhex` |
+| ASCII mixed with special characters | ROT47 | manual `codecs` |
+| `0/1` groups of 8 | Binary | `chr(int(b,2))` |
+| mixed upper/lower letters, spaces between words | Caesar/ROT/Atbash/Vigenère | brute per the table below |
+| `n e c` / PEM | RSA | checklist below |
+| ciphertext length is a multiple of 16 | AES block | check the mode |
 
-## Classic ciphers — brute ก่อนคิด
+## Classic ciphers — brute before thinking
 
-- **Caesar:** brute 26 shift ทั้ง header+body (อย่าตัด header ทิ้ง)
-- **ROT13:** `codecs.decode(s,'rot_13')` ทีเดียว
-- **Atbash:** `a<->z` ทีเดียว
-- **Vigenère:** ถ้ารู้ format (`cspp{...}`) -> `K = C - P` จาก header ได้ key แล้วถอดทั้งเส้น
-- ทุกกรณี: ตรวจผลด้วย flag regex ไม่ใช่ดูด้วยตา
+- **Caesar:** brute all 26 shifts on header+body (do not drop the header)
+- **ROT13:** `codecs.decode(s,'rot_13')` in one shot
+- **Atbash:** `a<->z` in one shot
+- **Vigenère:** if the format is known (`cspp{...}`) -> `K = C - P` from the header gives the key, then decrypt the whole line
+- In every case: verify the result with the flag regex, not by eye
 
-## RSA checklist (เรียงตามความถูก)
+## RSA checklist (ordered by likelihood)
 
-1. `n` factor ได้? -> `factordb` -> `yafu`/`msieve`
-2. `e` เล็ก (3/5/17) และ `m^e < n` -> ถอดรากที่ e
-3. `e` กับ `phi(n)` ไม่ coprime -> หา `d` ผ่าน `gcd`
-4. `n` ซ้ำในหลายข้อ (common modulus) -> extended gcd
-5. `p`,`q` ใกล้กัน -> Fermat factorization
+1. Can `n` be factored? -> `factordb` -> `yafu`/`msieve`
+2. Small `e` (3/5/17) and `m^e < n` -> take the e-th root
+3. `e` not coprime with `phi(n)` -> find `d` via `gcd`
+4. `n` repeats across challenges (common modulus) -> extended gcd
+5. `p`,`q` close together -> Fermat factorization
 6. `dp`/`dq` leak -> Franklin-Reiter / partial key
-7. Wiener (d เล็ก) -> continued fractions
+7. Wiener (small `d`) -> continued fractions
 8. Oracle (padding/parity) -> Bleichenbacher / LSB oracle loop
 
 ## AES / stream
 
-- ECB: block ซ้ำ? (`Counter` ของ 16-byte chunks) -> byte-at-a-time
-- CBC: bit-flip ใน block ก่อนหน้า, IV ที่ควบคุมได้
-- CTR/stream: nonce reuse -> XOR สอง ciphertext
-- RNG 自定义 constants (Dual_EC): ถ้าเราเลือก `P,Q` ได้ = backdoor ได้
+- ECB: repeated blocks? (`Counter` over 16-byte chunks) -> byte-at-a-time
+- CBC: bit-flip in the previous block, controllable IV
+- CTR/stream: nonce reuse -> XOR two ciphertexts
+- RNG with custom constants (Dual_EC): if we can choose `P,Q`, the backdoor is ours
 
 ## Commands
 
@@ -50,7 +50,7 @@
 python ${SKILL_DIR}/scripts/tool_manager.py install factordb
 python ${SKILL_DIR}/tools/factordb.py 123456789012345678901
 python -c "import base64;print(base64.b64decode('...'))"
-hashid '<hash>'   # หรือ hash-identifier
+hashid '<hash>'   # or hash-identifier
 ```
 
 ## Lessons

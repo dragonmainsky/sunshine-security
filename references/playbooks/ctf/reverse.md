@@ -1,40 +1,40 @@
 # Reverse Engineering
 
-**When:** ได้ binary / APK / .NET / JAR / wasm / game asset
+**When:** you have a binary / APK / .NET / JAR / wasm / game asset
 
 ## Ladder
 
-1. `file`, `strings -n 6`, hash (เทียบกับ event ที่เคยเจอ)
+1. `file`, `strings -n 6`, hash (compare against past events)
 2. `checksec` / `rabin2 -I` -> PIE? NX? canary? stripped?
-3. รันตรง ๆ ดู prompt/พฤติกรรม (`ltrace`/`strace` ถ้ามี Linux)
-4. หา compare: `strcmp`, `memcmp`, `strncmp`, `bcmp`, switch jump table
-5. decompile ฟังก์ชันนั้น (Ghidra / r2 / IDA) -> derive transform
-6. ถ้า transform ยาว -> `angr` symbolic, `z3`, หรือ emulate ด้วย `unicorn`
-7. dynamic: `frida` hook ฟังก์ชัน compare / `gdb` breakpoint
+3. Run it directly to see the prompt/behavior (`ltrace`/`strace` on Linux)
+4. Find the comparison: `strcmp`, `memcmp`, `strncmp`, `bcmp`, switch jump table
+5. Decompile that function (Ghidra / r2 / IDA) -> derive the transform
+6. If the transform is long -> `angr` symbolic, `z3`, or emulate with `unicorn`
+7. Dynamic: `frida` hook the compare function / `gdb` breakpoint
 
-## อาการ -> ทางไป
+## Symptom -> path
 
-| อาการ | ทาง |
+| Symptom | Path |
 |---|---|
-| `UPX!` ใน strings | `upx -d` |
-| Go binary | `go:buildid` -> `redress`/`GoReSym`, หา `main.` |
+| `UPX!` in strings | `upx -d` |
+| Go binary | `go:buildid` -> `redress`/`GoReSym`, look for `main.` |
 | .NET | `dnSpy` / `ilspycmd` |
 | Java/JAR | `jadx`, `cfr`, `procyon` |
 | Flutter APK (`libapp.so` + `assets/**.bin` DPK2) | `blutter`/`reFlutter` -> `references/playbooks/ctf/mobile.md` |
 | Python packaged (PyInstaller) | `pyinstxtractor` + `decompyle3` |
-| anti-debug | patch `ptrace` check / ใช้ `LD_PRELOAD` |
-| flag ถูก build จาก input | เขียน solver ตาม transform แล้วรันย้อน |
+| anti-debug | patch the `ptrace` check / use `LD_PRELOAD` |
+| flag is built from input | write a solver that reverses the transform |
 
 ## Commands
 
 ```bash
 file ./chall && strings -n 6 ./chall | grep -iE 'flag|pass|correct|cspp'
 python ${SKILL_DIR}/tools/strings.py ./chall -p 'flag|pass|cspp'
-rabin2 -I ./chall          # checksec แบบไม่ต้องมี gdb
+rabin2 -I ./chall          # checksec without gdb
 r2 -A ./chall -q -c 'afl~main; pdf @ main'
 ```
 
-Windows: ELF รันไม่ได้ -> static analyze ด้วย `pyelftools`, หรือยกไป WSL/Docker สำหรับ dynamic.
+Windows: an ELF cannot run -> static analysis with `pyelftools`, or move it to WSL/Docker for dynamic work.
 
 ## Lessons
 

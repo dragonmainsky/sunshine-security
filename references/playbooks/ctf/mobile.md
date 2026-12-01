@@ -1,25 +1,25 @@
 # Mobile (APK / Flutter)
 
-**When:** ได้ `.apk`, `.aab`, `.ipa`, หรือโจทย์แนว mobile
+**When:** you have `.apk`, `.aab`, `.ipa`, or a mobile-style challenge
 
-## Triage (ตามลำดับนี้)
+## Triage (in this order)
 
-1. `file`, SHA256, `unzip -l` — ดู `classes.dex`, `lib/*`, `assets/`
-2. **git history ก่อน decompile** (ถ้าโจทย์มาเป็น repo): `git log --all -p -- '*challenge*'` — flag อาจอยู่ใน commit เก่า
-3. `jadx -d out app.apk` — ดู `MainActivity`, network calls, `shared_preferences`
-4. ถ้า `classes.dex` บาง แต่ `lib/*/libapp.so` ใหญ่ -> **Flutter**: ใช้ `blutter` / `reFlutter`
-5. `assets/` — `AssetManifest.json`, `*.bin` ที่ขึ้นต้น `DPK2` = Dart asset
-6. seal/HMAC ใน save (`collectionHmac`, `premiumPullsHmac`) -> แก้ static ไม่พอ ต้องดึง key จาก `libapp.so` หรือ hook
-7. dynamic: emulator (`adb`), `frida -U -f pkg`, hook ฟังก์ชัน verify/save/summon
+1. `file`, SHA256, `unzip -l` — inspect `classes.dex`, `lib/*`, `assets/`
+2. **git history before decompiling** (if the challenge is a repo): `git log --all -p -- '*challenge*'` — the flag may be in an old commit
+3. `jadx -d out app.apk` — inspect `MainActivity`, network calls, `shared_preferences`
+4. If `classes.dex` is thin but `lib/*/libapp.so` is large -> **Flutter**: use `blutter` / `reFlutter`
+5. `assets/` — `AssetManifest.json`, `*.bin` starting with `DPK2` = Dart asset
+6. seal/HMAC in the save (`collectionHmac`, `premiumPullsHmac`) -> editing the static save is not enough; extract the key from `libapp.so` or hook
+7. dynamic: emulator (`adb`), `frida -U -f pkg`, hook verify/save/summon functions
 
 ## Ladder
 
-1. strings ใน `libapp.so` / dex: ค้น `flag`, `http`, `hmac`, `pity`, `unlock`
-2. hardcoded endpoint + secret -> ยิง API ตรง
-3. save file (`shared_preferences` xml) -> ตรวจ signature/HMAC ก่อนแก้
-4. HMAC key จาก binary -> คำนวณ signature ใหม่
-5. logic gate (counter, pity, collection) -> hook หรือ patch ค่า + recalc seal
-6. flag มาจาก server -> ต้องมี valid session/claim ไม่ใช่แก้ local
+1. strings in `libapp.so` / dex: search `flag`, `http`, `hmac`, `pity`, `unlock`
+2. hardcoded endpoint + secret -> call the API directly
+3. save file (`shared_preferences` xml) -> check the signature/HMAC before editing
+4. HMAC key from the binary -> recompute the signature
+5. logic gate (counter, pity, collection) -> hook or patch the value + recalculate the seal
+6. flag comes from the server -> you need a valid session/claim; editing local state is not enough
 
 ## Commands
 
@@ -31,12 +31,12 @@ adb install app.apk && adb shell am start -n pkg/.MainActivity
 frida -U -f pkg -l hook.js --no-pause
 ```
 
-## จุดที่พลาดบ่อย
+## Common misses
 
-- decompile dex อย่างเดียวแล้วสรุป -> logic จริงอยู่ใน `libapp.so`
-- แก้ save file แล้วลืม recompute HMAC -> `INVALID SAVE SIGNATURE`
-- ลืมตรวจ `assets/` (บางที flag/image อยู่ตรงนั้น)
-- ลืม git history (เคสจริงเคยได้ flag ตรง ๆ จาก commit)
+- decompiling only the dex then concluding -> the real logic lives in `libapp.so`
+- editing the save file and forgetting to recompute the HMAC -> `INVALID SAVE SIGNATURE`
+- forgetting to inspect `assets/` (the flag/image is sometimes there)
+- forgetting git history (a real case got the flag straight from a commit)
 
 ## Lessons
 

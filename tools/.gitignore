@@ -2,7 +2,7 @@
 *
 !.gitignore
 !README.md
-# helper scripts ที่เป็นส่วนหนึ่งของสกิล (track ไว้)
+# helper scripts that are part of the skill (tracked)
 !drupal_admin_rce.py
 !wordpress_admin_rce.py
 !php_cgi_cve_2012_1823.py

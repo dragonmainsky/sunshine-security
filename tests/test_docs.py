@@ -98,7 +98,7 @@ class DocsTests(unittest.TestCase):
         text = (ROOT / "references" / "operating-loop.md").read_text(
             encoding="utf-8")
         self.assertIn("ctf.py learn", text)
-        self.assertIn("ถามก่อนบันทึก", text)
+        self.assertIn("ask before saving", text)
 
     def test_operating_loop_line_limit(self):
         text = (ROOT / "references" / "operating-loop.md").read_text(

@@ -1,15 +1,16 @@
-# Thai Writeup Template (Mode 2)
+# Writeup Template (Mode 2)
 
-Trigger: ได้ flag แล้ว (ผู้ใช้ยืนยัน/บันทึกแล้ว) หรือผู้ใช้สั่งให้เขียน writeup.
-ภาษาไทยเป็นหลัก, ทับศัพท์เทคนิคได้, อธิบาย "ทำไม" ทุกขั้น.
+Trigger: the flag is found (confirmed/recorded by the user) or the user asks for a writeup.
+English by default; technical terms may stay as-is; explain the "why" at every step.
+If the user explicitly asks for Thai, translate the prose but keep code, commands, and paths unchanged.
 
-**แหล่งข้อมูล:** เขียนจาก `PLAN.md` (hypothesis + probe log), `exploit.py`, และ output จริง — ไม่ใช่จากความจำ.
-ถ้า PLAN.md ครบ จะเขียน writeup ได้โดยไม่ต้องแก้โจทย์ใหม่.
+**Sources:** write from `PLAN.md` (hypotheses + probe log), `exploit.py`, and real output — not from memory.
+If PLAN.md is complete, the writeup can be written without re-solving the challenge.
 
-## โครงบังคับ
+## Required structure
 
 ```markdown
-# [ชื่อโจทย์] - [หมวด: Web/Reverse/Crypto/Forensics/Pwn/Misc/Mobile]
+# [Challenge name] - [Category: Web/Reverse/Crypto/Forensics/Pwn/Misc/Mobile]
 
 **Category:** ...
 **Points:** ...
@@ -17,65 +18,65 @@ Trigger: ได้ flag แล้ว (ผู้ใช้ยืนยัน/บ�
 **Author:** ...
 
 #### TL;DR
-1-2 ประโยค: ช่องโหว่/จุดอ่อนคืออะไร + แก้อย่างไร สำหรับคนไม่มีเวลาอ่านยาว
+1-2 sentences: what the vulnerability/weakness was + how it was exploited, for readers in a hurry.
 
 #### Challenge Description
-> โจทย์ให้อะไรมาบ้าง? ไฟล์ / URL / netcat / hint / เป้าหมายคืออะไร?
+> What did the challenge provide? Files / URL / netcat / hints / what was the goal?
 
 #### Recon
-สิ่งที่เห็นตอนสำรวจครั้งแรก ก่อนรู้ช่องโหว่: ไฟล์ที่ได้, หน้าเว็บ, source, response แปลก ๆ
-- คำสั่ง + ผลลัพธ์ดิบ + ทำไมจุดนี้ถึงน่าสงสัย
-- `[screenshot: อธิบายภาพ]`
+What was seen during the first survey, before the vulnerability was known: files received, web pages, source, unusual responses
+- Command + raw output + why this point was suspicious
+- `[screenshot: describe the image]`
 
 #### Vulnerability
-root cause ไม่ใช่แค่ชื่อช่องโหว่ + โค้ดจำลองถ้ามี
+root cause, not just the vulnerability name + a reproduction snippet if useful
 
 #### Exploitation
-1. ทดสอบ ... เพราะ ... คาดว่าจะเจอ ...
+1. Test ... because ... expected to find ...
 ```bash
-<คำสั่ง>
+<command>
 ```
-2. ยิง payload ... เพราะ ... ตัด ... ทิ้ง
+2. Send payload ... because ... discard ...
 ```http
 <request>
 ```
 
 #### Getting the Flag
-คำสั่งสุดท้าย + ค่า flag (เบลอได้ถ้างานยังไม่จบ)
+Final command + flag value (may be blurred if the event is still running)
 
 #### Lessons Learned / Fix
-- ช่องโหว่นี้เกิดในระบบจริงได้อย่างไร
-- production จะแก้อะไร (prepared statement, least privilege, ปิด error, WAF เป็นชั้นเสริม)
-- 1-3 ข้อจำไปใช้สนามหน้า
+- How this vulnerability could occur in a real system
+- What production should fix (prepared statements, least privilege, disable errors, WAF as an extra layer)
+- 1-3 takeaways for the next event
 
 #### Tools Used
 
 #### References
 ```
 
-## กฎการเขียน
+## Writing rules
 
-- ทุก code block ระบุภาษา และรันซ้ำได้จริง
-- ไม่ข้ามขั้น: คนไม่เคยแก้ต้องตามได้ตั้งแต่สังเกตแรกถึง flag
-- ประโยคสั้น ใช้ลำดับเลข
-- ใส่ `why` ทุกครั้งที่เลือกทาง ไม่ใช่แค่ `what`
-- หมวดเฉพาะ: Web = HTTP req/res + param/cookie ที่แก้ + class; Pwn = checksec + offset + pwntools เต็ม; Crypto = จุดอ่อนคณิต + เครื่องมือ; Reverse = static vs dynamic + วิธี derive input; Forensics = ชนิดไฟล์ + tool chain; Mobile = APK triage + hook
+- Every code block specifies its language and is genuinely rerunnable
+- Do not skip steps: someone who has never solved it must be able to follow from the first observation to the flag
+- Short sentences, use numbered steps
+- Include `why` whenever choosing a path, not just `what`
+- Category specifics: Web = HTTP req/res + modified param/cookie + class; Pwn = checksec + offset + full pwntools; Crypto = mathematical weakness + tools; Reverse = static vs dynamic + how the input is derived; Forensics = file type + tool chain; Mobile = APK triage + hook
 
-## Checklist ก่อนโพสต์
+## Pre-publish checklist
 
-- [ ] งานยังไม่จบ ห้ามลง flag จริง (เช็คกติกา CTFtime)
-- [ ] ไม่มี credential / IP จริง / PII ใน log หรือ screenshot
-- [ ] ไม่แนบไฟล์โจทย์ถ้าแพลตฟอร์มห้ามแจกต่อ
-- [ ] ให้เครดิตเครื่องมือ / writeup ที่ช่วย
+- [ ] If the event is still running, do not publish the real flag (check CTFtime rules)
+- [ ] No credentials / real IPs / PII in logs or screenshots
+- [ ] Do not attach challenge files if the platform forbids redistribution
+- [ ] Credit the tools / writeups that helped
 
-## หลังเขียนเสร็จ (บังคับ)
+## After writing (mandatory)
 
-สกัดบทเรียนใหม่ (ถ้ามี) ตาม schema ใน `references/lessons/README.md` แล้ว **ถามก่อนบันทึก**:
+Extract new lessons (if any) following the schema in `references/lessons/README.md`, then **ask before saving**:
 
 ```bash
-python ${SKILL_DIR}/scripts/ctf.py learn --text "Trigger -> Action (evidence: event/ข้อ)"
+python ${SKILL_DIR}/scripts/ctf.py learn --text "Trigger -> Action (evidence: event/challenge)"
 ```
 
-- เก็บในคลังส่วนตัว `~/.ctf-skill/lessons/YYYY-MM.md` (หรือ `--project` สำหรับ `./ctf-notes/lessons.md`)
-- ห้ามใส่ flag จริง / credential / IP จริง / PII
-- ห้ามเขียนทับ playbook อัตโนมัติ
+- Store in the private library `~/.sunshine-security/lessons/YYYY-MM.md` (or `--project` for `./ctf-notes/lessons.md`)
+- Never include a real flag / credentials / real IPs / PII
+- Never overwrite a playbook automatically

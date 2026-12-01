@@ -1,37 +1,39 @@
-# Lessons — schema และกฎการเก็บ
+# Lessons — schema and storage rules
 
-Lesson คือ heuristic ที่ใช้ซ้ำได้ ไม่ใช่เรื่องเล่า. บทเรียนใหม่อยู่ในคลังเท่านั้น — ห้ามยัดกลับเข้า `SKILL.md` หรือ playbook อัตโนมัติ.
+A lesson is a reusable heuristic, not a story. New lessons live in the library only — never stuff them back into `SKILL.md` or a playbook automatically.
 
-## คลัง 3 ระดับ
+## Three-level library
 
-| ที่เก็บ | ใช้เมื่อ |
+| Location | When to use |
 |---|---|
-| `references/lessons/` | ตัวอย่างที่ติดมากับสกิล (อ่านอย่างเดียว) |
-| `~/.ctf-skill/lessons/YYYY-MM.md` | คลังส่วนตัว (default; รอดจากการอัปเดต) |
-| `./ctf-notes/lessons.md` | โน้ตโปรเจกต์ที่แชร์ได้ (`--project`) |
+| `references/lessons/` | Examples shipped with the skill (read-only) |
+| `~/.sunshine-security/lessons/YYYY-MM.md` | Private library (default; survives updates) |
+| `./ctf-notes/lessons.md` | Shareable project notes (`--project`) |
 
-บันทึกผ่านประตูเดียว (ถามผู้ใช้ก่อนทุกครั้ง):
+Record through the single entry point (ask the user before saving every time):
 
 ```bash
-python ${SKILL_DIR}/scripts/ctf.py learn --text "Trigger -> Action" --source "event/ข้อ"
+python ${SKILL_DIR}/scripts/ctf.py learn --text "Trigger -> Action" --source "event/challenge"
 python ${SKILL_DIR}/scripts/ctf.py learn --text "..." --project
 python ${SKILL_DIR}/scripts/ctf.py learn --list [--search TEXT]
 ```
 
-## กฎ
+Lessons are written in English by default. Thai is allowed only when the user explicitly asks for it.
 
-1. 1 entry = 1 บรรทัด: `- YYYY-MM-DD | Trigger -> Action (evidence: event/ข้อ)`
-2. ต้องมี **observable trigger** (เห็นอะไรถึงใช้) ไม่ใช่ "ระวังเรื่อง X"
-3. ห้ามใส่ flag จริง, credential (password/token/secret), private key/cloud key, อีเมล, IP ที่ไม่ใช่ loopback หรือ PII — `ctf.py learn` ตรวจและปฏิเสธให้
-4. ถ้ามีเทคนิคซ้ำของเดิม -> **รวมเข้า entry เดิม** ไม่เพิ่มบรรทัดใหม่ (ตัวบันทึก dedupe ให้)
-5. playbook อ้างไฟล์นี้แค่ระดับไฟล์ + 1-line digest; รายละเอียดอ่านเมื่อจนไอเดียแล้วเท่านั้น
+## Rules
 
-## เพิ่มตัวอย่างใหม่ที่ติดมากับสกิล
+1. 1 entry = 1 line: `- YYYY-MM-DD | Trigger -> Action (evidence: event/challenge)`
+2. Must have an **observable trigger** (what you see that makes you use it), not "watch out for X"
+3. Never include a real flag, credentials (password/token/secret), private key/cloud key, email address, non-loopback IP, or PII — `ctf.py learn` checks and rejects these
+4. A duplicate technique -> **merge into the existing entry**, do not add a new line (the recorder dedupes)
+5. Playbooks reference this file only at the file level + a one-line digest; read the details only after you run out of ideas
 
-สร้าง `references/lessons/YYYY-event.md` แล้วเพิ่ม 1 บรรทัดใน playbook ที่เกี่ยวข้อง:
+## Adding a new shipped example
+
+Create `references/lessons/YYYY-event.md` and add one line to the related playbook:
 
 ```markdown
-- `references/lessons/2027-xxx.md` (คำสั้น ๆ ว่ามีอะไร)
+- `references/lessons/2027-xxx.md` (short note on what it contains)
 ```
 
-ห้ามแก้ `SKILL.md` เพื่อเพิ่ม lesson.
+Never edit `SKILL.md` to add a lesson.

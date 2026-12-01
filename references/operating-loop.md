@@ -1,142 +1,142 @@
 # Operating Loop — plan, budget, park
 
-อ่านไฟล์นี้ก่อนลงมือโจทย์ข้อแรก ทุกครั้ง. เหตุผลที่ต้องมี: context ถูก compact แล้วแผนหาย, และ "ลองอีกทีนึง" ไม่มีวันจบ.
+Read this file before starting the first challenge, every time. Why it exists: context gets compacted and the plan disappears, and "try once more" never ends.
 
-## 0. Pre-flight (3 บรรทัด ก่อนเรียก tool ใด ๆ)
+## 0. Pre-flight (3 lines before any tool call)
 
 ```text
-SKILL: ctf-skill-by-sunshine v3
+SKILL: sunshine-security v1
 MODE: start | solve | writeup    OS: windows | linux | macos    FLAGFMT: unknown
-PLAN: <path ที่จะสร้าง/อ่าน>
+PLAN: <path to create/read>
 ```
 
-`FLAGFMT` เริ่มเป็น `unknown` ได้ (ปรับหลัง recon แรก). Tool call แรกที่อนุญาตคือ `ctf.py` (เมนู) หรือ `ctf.py start`.
-ถ้า `PLAN` ยังไม่มี -> เริ่มโจทย์ก่อน. **ห้ามเริ่ม probe โดยไม่มีไฟล์ plan.**
+`FLAGFMT` may start as `unknown` (update it after the first recon). The first allowed tool call is `ctf.py` (menu) or `ctf.py start`.
+If `PLAN` does not exist yet -> start the challenge first. **Never begin probing without a plan file.**
 
-## 1. Queue state (ครั้งเดียวต่อ session)
+## 1. Queue state (once per session)
 
 ```bash
 python ${SKILL_DIR}/scripts/ctf.py start --dir ./challenges/001_login --name login --cat web --points 100
-python ${SKILL_DIR}/scripts/ctf.py board      # เรียงตามคะแนนที่ควรทำ
-python ${SKILL_DIR}/scripts/ctf.py next       # ข้อที่ควรทำถัดไป
+python ${SKILL_DIR}/scripts/ctf.py board      # sorted by what should be solved
+python ${SKILL_DIR}/scripts/ctf.py next       # next challenge to work on
 ```
 
-`STATE.md` เก็บ: `id | pts | cat | status | A(actions) | next action | blocker`
-status = `new | active | parked | solved`. ห้ามลบแถวเมื่อ park — ใส่ blocker แทน.
+`STATE.md` stores: `id | pts | cat | status | A(actions) | next action | blocker`
+status = `new | active | parked | solved`. Never delete a row when parking — write the blocker instead.
 
-**`--out` = โฟลเดอร์ queue (ที่เก็บ STATE.md) ไม่ใช่โฟลเดอร์โจทย์.** ถ้าไม่ใส่ plan.py จะหา `STATE.md` จาก ancestor ที่ใกล้ที่สุดของ `--challenge` ให้เอง.
+**`--out` = the queue folder (where STATE.md lives), not the challenge folder.** If omitted, plan.py finds the nearest ancestor `STATE.md` of `--challenge` automatically.
 
-**เลือกข้อถัดไป:** คะแนน `points / (1 + attempts)` สูงสุด, ข้าม `parked` เว้นแต่ไม่มีตัวเลือกอื่น.
-ห้ามสลับโจทย์เพราะ "ติด" — park ให้เรียบร้อยก่อนแล้วค่อยย้าย.
+**Choosing the next challenge:** highest `points / (1 + attempts)`, skip `parked` unless there is nothing else.
+Never switch challenges just because one is stuck — park it properly first, then move.
 
-**เป้า session:** 15 นาทีแรกให้ได้ flag ข้อที่ถูกที่สุดก่อน (ยืนยันว่า env/cred ใช้ได้ + ได้ momentum) แล้วค่อยไต่ข้อที่แพงขึ้น.
+**Session goal:** in the first 15 minutes get the cheapest flag (confirms env/credentials work + builds momentum), then climb toward more expensive challenges.
 
 ## 2. Per-challenge plan
 
 ```bash
 python ${SKILL_DIR}/scripts/plan.py open --challenge ./challenges/001_login \
-    --flag-format 'cspp{...}' --goal "ได้ flag จาก login"
-python ${SKILL_DIR}/scripts/plan.py hyp  --challenge ./challenges/001_login --text "SQLi ที่ username ของ /login"
+    --flag-format 'cspp{...}' --goal "get the flag from login"
+python ${SKILL_DIR}/scripts/plan.py hyp  --challenge ./challenges/001_login --text "SQLi on the username field of /login"
 python ${SKILL_DIR}/scripts/plan.py probe --challenge ./challenges/001_login \
-    --hyp 1 --action "POST admin'-- -" --result "login ผ่าน ได้ session" --new-info yes
+    --hyp 1 --action "POST admin'-- -" --result "login succeeded, session obtained" --new-info yes
 ```
 
-`open` พิมพ์ `[state] <path>` บอกว่าใช้ STATE.md ไฟล์ไหน — ถ้า path ไม่ใช่ queue ที่ต้องการ ให้ระบุ `--out` เอง.
-แก้โจทย์เดิมซ้ำ (หลังปิดไปแล้ว) ใช้ `plan.py reopen --challenge ...` — อย่า `add` ทับ.
+`open` prints `[state] <path>` showing which STATE.md is used — if the path is not the queue you want, pass `--out` yourself.
+To work a challenge again (after closing it), use `plan.py reopen --challenge ...` — do not `add` over it.
 
-`PLAN.md` เก็บ: goal + flag format, sweep checklist, ตาราง hypothesis (budget 3 probes/ข้อ), probe log, blocker.
+`PLAN.md` stores: goal + flag format, sweep checklist, hypothesis table (budget 3 probes each), probe log, blocker.
 
-**Sweep ก่อน hypothesis แรก:** ทำ 6 ข้อใน PLAN.md ให้ครบ (หรือจนได้ flag) — เคส CTF ส่วนใหญ่จบที่ sweep ไม่ต้องยิง exploit จริง.
+**Sweep before the first hypothesis:** complete all 6 items in PLAN.md (or until you get the flag) — most CTF cases end at the sweep without firing a real exploit.
 
-**หลัง compact / ขึ้น turn ใหม่:** อ่าน `STATE.md` -> `PLAN.md` -> `README.md` ตามลำดับก่อนทำอะไรทั้งสิ้น.
+**After compaction / a new turn:** read `STATE.md` -> `PLAN.md` -> `README.md` in that order before doing anything.
 
-**Fast lane (โจทย์ถูก):** ถ้า sweep 6 ข้อจบใน <=3 actions และได้ flag แล้ว -> `plan.py probe ... --flag '<flag>'` (หรือ `solve`) แล้วไป Mode 2 ทันที ไม่ต้องสร้าง hypothesis.
+**Fast lane (easy challenge):** if the 6-item sweep finishes in <=3 actions and yields the flag -> `plan.py probe ... --flag '<flag>'` (or `solve`) and go to Mode 2 immediately; no hypothesis needed.
 
-## 3. Loop (ทีละรอบ = 1 action)
+## 3. Loop (one round = one action)
 
 ```text
-RECON -> HYPOTHESIS (จัดอันดับ: ถูก+เร็ว ก่อน) -> PROBE (1 action เท่านั้น)
-      -> VERDICT (ได้ข้อมูลใหม่ไหม) -> DECIDE (ทำต่อ / เปลี่ยน hyp / park)
+RECON -> HYPOTHESIS (rank: fast+likely first) -> PROBE (one action only)
+      -> VERDICT (did we get new information?) -> DECIDE (continue / change hyp / park)
 ```
 
-ก่อนยิง probe ต้องตอบได้ว่า: "ถ้าผลออกมาเป็น X ฉันจะทำอะไรต่อ, ถ้าเป็น Y จะทำอะไร" — ตอบไม่ได้ = ยังไม่พร้อมยิง.
+Before firing a probe you must answer: "if the result is X, what do I do next; if it is Y, what do I do?" — cannot answer = not ready to fire.
 
-## 4. "ข้อมูลใหม่" หมายถึงอะไร (ปิด list)
+## 4. What counts as "new information" (closed list)
 
-นับเป็นความคืบหน้าเฉพาะ:
-- endpoint / param / route ใหม่
-- ไฟล์ / artifact / layer decoding ใหม่
-- error class ใหม่ (ไม่ใช่ error เดิมซ้ำ)
-- credential / token / key / session ใหม่
-- offset / address / struct layout / version ใหม่
-- service / port / container path ใหม่
+Only these count as progress:
+- a new endpoint / param / route
+- a new file / artifact / decoded layer
+- a new error class (not the same error again)
+- new credentials / token / key / session
+- new offset / address / struct layout / version
+- a new service / port / container path
 
-นอกจากนี้ = **ไม่ใหม่** -> ตัวนับ `noinfo` เพิ่ม.
+Anything else = **not new** -> increment the `noinfo` counter.
 
-## 5. Budget (บังคับ)
+## 5. Budget (mandatory)
 
-| ตัวนับ | เพดาน | เมื่อชนเพดาน |
+| Counter | Limit | When the limit is hit |
 |---|---|---|
-| probes ต่อ hypothesis | 3 | หา hypothesis ใหม่ ห้ามยิงซ้ำ |
-| actions ต่อโจทย์ | 20 | park + เขียน blocker |
-| actions ติดกันที่ไม่ได้รับข้อมูลใหม่ | 8 | หยุดทันที: re-rank หรือ park |
-| เวลาต่อโจทย์ | 20 นาที | park (ยกเว้นกำลังทำ chain ที่คืบหน้าชัด) |
+| probes per hypothesis | 3 | form a new hypothesis; do not repeat |
+| actions per challenge | 20 | park + write the blocker |
+| consecutive actions with no new information | 8 | stop immediately: re-rank or park |
+| time per challenge | 20 minutes | park (unless a chain is clearly progressing) |
 
-แสดงงบในทุก update: `[H2/3 P1/3 A11/20 | noinfo 0]`
+Show the budget in every update: `[H2/3 P1/3 A11/20 | noinfo 0]`
 
-- `H<current>/<total>` = hypothesis ปัจจุบัน / จำนวน hypothesis ที่มี
-- `P<used>/3` = probes ที่ใช้กับ hypothesis ปัจจุบัน
-- `A<used>/20` = actions ทั้งข้อ
-- `noinfo` = จำนวน probe ติดกันที่ไม่ได้ข้อมูลใหม่ (reset เป็น 0 เมื่อได้ของใหม่)
+- `H<current>/<total>` = current hypothesis / number of hypotheses
+- `P<used>/3` = probes used on the current hypothesis
+- `A<used>/20` = actions on the whole challenge
+- `noinfo` = consecutive probes without new information (reset to 0 on new info)
 
-`plan.py probe` พิมพ์บรรทัดนี้ให้อัตโนมัติ — copy ไปใส่ใน update ได้เลย
+`plan.py probe` prints this line automatically — copy it into the update.
 
 ## 6. Park rule
 
-park = จด `blocker` 1 บรรทัด + evidence ล่าสุด + hypothesis ที่ยังไม่ลอง แล้วตั้ง status `parked`.
-**ห้ามทิ้งเงียบ** — ไม่งั้น turn หน้าจะเริ่ม recon ใหม่หมด. ห้ามยิง payload เดิมซ้ำหลัง park.
+park = record a one-line `blocker` + the latest evidence + untried hypotheses, then set status `parked`.
+**Never abandon silently** — otherwise the next turn starts recon from scratch. Do not fire the same payload again after parking.
 
-## 7. Red flags (เจอในหัว = หยุด)
+## 7. Red flags (if you think it, stop)
 
-| ความคิด | ความจริง |
+| Thought | Reality |
 |---|---|
-| "ลองอีกทีนึง เผื่อได้" | probe เดิมซ้ำ = เผา budget. ต้องเปลี่ยนตัวแปร 1 อย่าง |
-| "ขออ่าน docs ทั้งไฟล์ก่อน" | grep หาคำที่ต้องการ ดีกว่า อ่านทั้งก้อน |
-| "เปิด tool ใหม่อีกตัวน่าจะช่วย" | 1 ครั้ง = 1 action ที่เผาไปแล้ว; ต้องบอกได้ว่าทำไมตัวเดิมไม่พอ ไม่งั้นกลับไปใช้ตัวเดิม |
-| "เปลี่ยนวิธีเลย ทางนี้น่าจะตัน" | ต้องครบ 3 probes ของ hypothesis ปัจจุบันก่อน |
-| "ทำเสร็จแล้ว" | ยังไม่เห็น flag ใน tool output = ยังไม่เสร็จ |
-| "สกิลอื่นน่าจะช่วยกว่า" | กลางโจทย์ใช้ playbook ของหมวดนี้เท่านั้น; สกิลอื่นค่อยว่ากันตอน park/จบข้อ |
-| "flag น่าจะเป็น..." | ห้ามเดา ห้ามพิมพ์ซ้ำจากความจำ ต้อง copy จาก output |
+| "Let me try once more, maybe it works" | repeating a probe burns budget. Change one variable |
+| "Let me read the whole docs file first" | grep for the term you need beats reading the whole thing |
+| "Opening another tool might help" | 1 try = 1 action already spent; you must say why the current tool is insufficient, otherwise go back to it |
+| "Switch approaches now, this path is probably stuck" | finish the 3 probes of the current hypothesis first |
+| "Done" | no flag in tool output = not done |
+| "Another skill might help more" | mid-challenge use only this category's playbook; consider other skills after park/solve |
+| "The flag is probably..." | never guess, never retype from memory; copy from output |
 
-## 8. Exploit ต้องเป็นไฟล์
+## 8. Exploits must be files
 
-โค้ดเกิน 1 บรรทัด (หรือมี quote/escape/loop) -> เขียน `exploit.py` ในโฟลเดอร์โจทย์:
+Code longer than 1 line (or containing quotes/escapes/loops) -> write `exploit.py` in the challenge folder:
 
 ```bash
-python exploit.py <target>          # รันซ้ำได้, แก้ได้, ใช้ต่อใน writeup ได้
+python exploit.py <target>          # rerunnable, editable, reusable in the writeup
 ```
 
-ห้าม one-liner ที่มี quote ซ้อนบน PowerShell — escaping พังคือ dead-end ปลอมที่กินเวลา.
+Avoid one-liners with nested quotes on PowerShell — broken escaping is a fake dead-end that wastes time.
 
 ## 9. Pre-record flag gate
 
-1. รูปแบบ: ดึง regex จาก `challenge.json` / README; ถ้าไม่รู้ให้ดูตัวอย่างจากโจทย์ข้ออื่นใน event เดียวกัน
-2. copy จาก output ตรง ๆ ห้ามพิมพ์ใหม่; ตัด whitespace/newline; case-sensitive
-3. ผู้ใช้ส่ง flag บนแพลตฟอร์มเอง. บันทึกผลที่ผู้ใช้บอกทุกครั้ง: `plan.py submit --challenge ... --result bad|ok` (ตัวนับอยู่ใน PLAN.md)
-4. ส่งซ้ำเกิน 3 ครั้งถูกบล็อก เว้นแต่ `--force` และมี hypothesis ใหม่จริง
-5. ผู้ใช้ยืนยันว่าถูก -> `ctf.py flag --challenge ... --value '<flag>'` (ตรวจรูปแบบ + `plan.py solve`; ไม่ echo ค่า flag) แล้วสลับไป Mode 2
-6. flag ผิดรูปแบบหรือผู้ใช้ยังไม่ยืนยัน -> ไม่บันทึก; กลับไปตรวจ output/exploit
+1. Format: take the regex from `challenge.json` / README; if unknown, look at examples from other challenges in the same event.
+2. Copy straight from output; never retype; strip whitespace/newline; case-sensitive.
+3. The user submits the flag on the platform. Record every result the user reports: `plan.py submit --challenge ... --result bad|ok` (the counter lives in PLAN.md).
+4. More than 3 submissions is blocked unless `--force` and there is a genuinely new hypothesis.
+5. User confirms it is correct -> `ctf.py flag --challenge ... --value '<flag>'` (validate the format + `plan.py solve`; never echo the flag value), then switch to Mode 2.
+6. Wrong format or not yet confirmed -> do not record; go back and check the output/exploit.
 
 ## 10. Multi-agent
 
-Spawn เฉพาะเมื่อ: >=3 unsolved ต่างหมวด, ผู้ใช้สั่ง, หรือโจทย์เดียวตันและมี 2-3 hypothesis ที่ชนกันได้จริง.
-1 worker = 1 challenge หรือ 1 hypothesis. Template + contract: `references/worker-prompt.md`.
-Coordinator เท่านั้นที่บันทึก flag และเขียน writeup.
+Spawn only when: >=3 unsolved challenges in different categories, the user asks, or a single challenge is stuck and there are 2-3 genuinely competing hypotheses.
+1 worker = 1 challenge or 1 hypothesis. Template + contract: `references/worker-prompt.md`.
+Only the coordinator records flags and writes the writeup.
 
-## 11. Lesson capture (หลัง solve หรือ park)
+## 11. Lesson capture (after solve or park)
 
-1. เสนอ 0–3 บทเรียนที่ **ใหม่จริง** ในรูปแบบ `Trigger -> Action (evidence: ...)`
-2. **ถามก่อนบันทึกทุกครั้ง** — ผู้ใช้ไม่ approve = ไม่บันทึก
-3. ผู้ใช้อนุมัติ -> `ctf.py learn --text "Trigger -> Action" --source "<event/ข้อ>"`; โน้ตโปรเจกต์ใช้ `--project`
-4. ห้ามใส่ flag / password / token / private key / IP จริง / PII
-5. บทเรียนอยู่ในคลังเท่านั้น; **ห้ามเขียนทับ playbook อัตโนมัติ**
+1. Propose 0–3 genuinely **new** lessons in the form `Trigger -> Action (evidence: ...)`.
+2. **Always ask before saving** — no user approval = no save.
+3. User approves -> `ctf.py learn --text "Trigger -> Action" --source "<event/challenge>"`; project notes use `--project`.
+4. Never include a flag / password / token / private key / real IP / PII.
+5. Lessons stay in the library only; **never overwrite a playbook automatically**.

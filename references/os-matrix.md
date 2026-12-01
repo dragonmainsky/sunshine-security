@@ -1,16 +1,16 @@
 # OS-Aware Commands
 
-ตรวจ OS ก่อนทุกงาน: `python ${SKILL_DIR}/scripts/tool_manager.py --os`
+Check the OS before every task: `python ${SKILL_DIR}/scripts/tool_manager.py --os`
 
-## กฎ 3 ข้อ
+## Three rules
 
-1. **Windows:** ใช้ PowerShell syntax หรือ Python. ห้าม bash built-in (`grep -Eo`, `export`, `cat | grep`, `&&`).
-2. **Linux/macOS:** GNU coreutils / Bash ปกติ.
-3. **ไม่แน่ใจ หรือคำสั่งยาวเกิน 1 บรรทัด -> เขียน `exploit.py` / `solve.py` แล้วรัน** (ทุก OS ได้ผลเหมือนกัน).
+1. **Windows:** use PowerShell syntax or Python. Never use bash built-ins (`grep -Eo`, `export`, `cat | grep`, `&&`).
+2. **Linux/macOS:** GNU coreutils / normal Bash.
+3. **Unsure, or a command longer than 1 line -> write `exploit.py` / `solve.py` and run it** (same result on every OS).
 
 ## Matrix
 
-| งาน | Linux / WSL | Windows (PowerShell) | Python fallback (ทุก OS) |
+| Task | Linux / WSL | Windows (PowerShell) | Python fallback (all OS) |
 |---|---|---|---|
 | strings | `strings f \| grep -i flag` | `Select-String -Pattern flag f` | `python ${SKILL_DIR}/tools/strings.py f -p "cspp\|flag"` |
 | hexdump / magic | `xxd -p f` / `hexdump -C f` | `Format-Hex f` | `python -c "print(open('f','rb').read(64).hex(' '))"` |
@@ -19,11 +19,11 @@
 | socket | `nc host port` | `Test-NetConnection host -Port p` | `python -c "import socket;s=socket.create_connection((h,p));print(s.recv(4096))"` |
 | hash | `sha256sum f` | `Get-FileHash -Algorithm SHA256 f` | `python -c "import hashlib;print(hashlib.sha256(open('f','rb').read()).hexdigest())"` |
 | nested archive | `unzip` / `tar` | `Expand-Archive` / 7z | `python ${SKILL_DIR}/scripts/unzip_recursive.py nested.zip` |
-| ELF runtime | รันได้เลย | รันไม่ได้ -> WSL / Docker / static analysis | `pyelftools` อ่าน header |
+| ELF runtime | run directly | cannot run -> WSL / Docker / static analysis | `pyelftools` reads the header |
 
-## หมายเหตุ Windows
+## Windows notes
 
-- PowerShell 5 ไม่มี `&&` -> ใช้ `;` หรือรันแยกคำสั่ง
-- quote ซ้อนใน `python -c` พังง่าย -> เขียนไฟล์ `.py` แทน
-- path ที่มีช่องว่างต้อง quote เสมอ
-- ไม่มี `strings`, `binwalk`, `tshark` โดย default -> `tool_manager.py install strings-py` หรือใช้ Python fallback
+- PowerShell 5 has no `&&` -> use `;` or run commands separately
+- Nested quotes in `python -c` break easily -> write a `.py` file instead
+- Always quote paths containing spaces
+- `strings`, `binwalk`, `tshark` are not present by default -> `tool_manager.py install strings-py` or use the Python fallback

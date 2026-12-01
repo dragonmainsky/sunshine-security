@@ -63,8 +63,8 @@ class CoreTests(unittest.TestCase):
     def test_menu_has_both_modes(self):
         r = run(CTF, "--out", str(self.out))
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("CTF: ทำข้อถัดไป", r.stdout)
-        self.assertIn("Security Library: เลือกหมวด", r.stdout)
+        self.assertIn("CTF: next challenge", r.stdout)
+        self.assertIn("Security Library: choose domain", r.stdout)
 
 
 if __name__ == "__main__":

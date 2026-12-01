@@ -66,17 +66,17 @@ def check_frontmatter():
         return
     text = p.read_text(encoding="utf-8")
     if not text.startswith("---\n"):
-        err("SKILL.md: ต้องเริ่มด้วย YAML frontmatter (---)")
+        err("SKILL.md: must start with YAML frontmatter (---)")
         return
     fm = text.split("---", 2)[1]
     for key in ("name:", "description:"):
         if key not in fm:
-            err("SKILL.md frontmatter: ขาด %s" % key)
+            err("SKILL.md frontmatter: missing %s" % key)
     m = re.search(r'^\s*version:\s*"?([\d.]+)"?', fm, re.M)
     ver = m.group(1) if m else None
     info.append("version: %s" % (ver or "?"))
     if ver != "1.0":
-        err("SKILL.md frontmatter: version ต้องเป็น 1.0 (พบ %s)" % (ver or "?"))
+        err("SKILL.md frontmatter: version must be 1.0 (found %s)" % (ver or "?"))
 
 
 def check_budgets():
@@ -92,9 +92,9 @@ def check_budgets():
         else:
             limit = LIMITS_REFERENCE
         if n > limit:
-            err("%s: %d บรรทัด เกินเพดาน %d (ย้ายเนื้อหาไป lessons/playbook)" % (name, n, limit))
+            err("%s: %d lines exceeds limit %d (move content to lessons/playbook)" % (name, n, limit))
         elif n > limit * 0.9:
-            warn("%s: %d บรรทัด ใกล้เพดาน %d" % (name, n, limit))
+            warn("%s: %d lines near limit %d" % (name, n, limit))
     info.append("markdown total: %.1f KB" % (total / 1024))
 
 
@@ -126,7 +126,7 @@ def check_paths():
                 continue
             target = ROOT / raw
             if not target.exists():
-                err("%s: อ้างไฟล์ที่ไม่มี -> %s" % (rel(f), raw))
+                err("%s: references a missing file -> %s" % (rel(f), raw))
 
 
 def check_flags():
@@ -138,11 +138,11 @@ def check_flags():
             continue
         name = rel(f)
         if name == "SKILL.md":
-            err("SKILL.md: มี flag literal %d จุด -> mask เป็น FLAG{...}" % len(hits))
+            err("SKILL.md: contains %d flag literals -> mask as FLAG{...}" % len(hits))
         elif "/lessons/" in name:
-            warn("%s: มี flag-like literal %d จุด (archive เก่า — ควร mask ถ้ายัง live)" % (name, len(hits)))
+            warn("%s: contains %d flag-like literals (old archive — mask if still live)" % (name, len(hits)))
         else:
-            warn("%s: มี flag-like literal %d จุด" % (name, len(hits)))
+            warn("%s: contains %d flag-like literals" % (name, len(hits)))
 
 
 def check_dupes():
@@ -155,14 +155,14 @@ def check_dupes():
             body = m.group(1).strip()
             if len(body) < 30:
                 continue
-            key = re.sub(r"[^a-z0-9ก-๙]+", "", body.lower())[:46]
+            key = re.sub(r"[^a-z0-9]+", "", body.lower())[:46]
             if not key:
                 continue
             seen.setdefault(key, set()).add(rel(f))
     dup = {k: v for k, v in seen.items() if len(v) > 1}
     if dup:
         for k, v in list(dup.items())[:10]:
-            warn("bullet ซ้ำใน %s: %s..." % (", ".join(sorted(v)), k[:36]))
+            warn("duplicate bullet in %s: %s..." % (", ".join(sorted(v)), k[:36]))
 
 
 def check_playbooks():
@@ -173,9 +173,9 @@ def check_playbooks():
     skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
     for f in sorted(pb_dir.rglob("*.md")):
         if f.name not in skill:
-            err("playbook %s ไม่ถูกอ้างถึงใน SKILL.md (ตาราง index)" % rel(f))
+            err("playbook %s is not referenced in SKILL.md (index table)" % rel(f))
     if not (ROOT / "references" / "lessons" / "README.md").exists():
-        err("references/lessons/README.md missing (schema สำหรับ lesson ใหม่)")
+        err("references/lessons/README.md missing (schema for new lessons)")
 
 
 def check_scripts():
@@ -198,7 +198,7 @@ def check_removed_features():
         text = f.read_text(encoding="utf-8").lower()
         for term in removed:
             if term in text:
-                err("%s: มีฟีเจอร์ที่ถอดออกแล้ว -> %s" % (rel(f), term))
+                err("%s: contains a removed feature -> %s" % (rel(f), term))
 
 
 def main():

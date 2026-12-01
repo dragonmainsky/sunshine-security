@@ -29,7 +29,7 @@ class ActionTests(unittest.TestCase):
         self.start_with_readme("flag{...}")
         r = run(CTF, "flag", "--challenge", str(self.chal), "--value", "nope")
         self.assertEqual(r.returncode, 2)
-        self.assertIn("รูปแบบ", r.stdout + r.stderr)
+        self.assertIn("format", r.stdout + r.stderr)
         self.assertNotIn("nope", r.stdout + r.stderr)
 
     def test_flag_records_solved_without_echoing_value(self):

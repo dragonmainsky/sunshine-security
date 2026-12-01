@@ -27,7 +27,7 @@ class LearnTests(unittest.TestCase):
     def test_rejects_flag(self):
         r = self.learn("--text", "flag{secret}")
         self.assertEqual(r.returncode, 2)
-        self.assertIn("ห้ามบันทึก flag", r.stdout + r.stderr)
+        self.assertIn("Do not record a flag", r.stdout + r.stderr)
 
     def test_rejects_password(self):
         r = self.learn("--text", "password=hunter2")

@@ -48,10 +48,10 @@ STATE_TMPL_HEAD = "# STATE — CTF queue\n\n"
 SWEEP = [
     "git history (`git log --all -p -- '*'`)",
     "backup dirs (`/_baks/`, `/_backup/`, `*.bak`, `*~`)",
-    "`src/` + README hint อ่านจบ",
+    "`src/` + README hint read to the end",
     "metadata (`exiftool` / `challenge.json`)",
     "strings + flag regex",
-    "hint ใน challenge.json",
+    "hint in challenge.json",
 ]
 
 
@@ -99,7 +99,7 @@ def render_plan(d):
     ch = d["hyps"][-1] if d["hyps"] else {"id": 0, "probes": 0}
     out = [PLAN_TMPL_HEAD.format(**d)]
     out.append("<!-- plan: %s -->\n" % json.dumps(d, ensure_ascii=False))
-    out.append("**Goal:** %s  \n" % (d.get("goal") or "ได้ flag ของข้อนี้"))
+    out.append("**Goal:** %s  \n" % (d.get("goal") or "get the flag for this challenge"))
     out.append("**Flag format:** %s  \n" % d.get("flag_format", "unknown"))
     out.append("**Status:** %s · A%d/%d · noinfo %d · submits %d  \n" % (
         d["status"], d["actions"], BUDGET["actions"], d["noinfo"], d["submits"]))
@@ -112,7 +112,7 @@ def render_plan(d):
         out.append("| H%d | %s | %s | %d/%d |\n" % (
             h["id"], cell(h["text"]), h["status"], h["probes"], BUDGET["probes"]))
     if not d["hyps"]:
-        out.append("| - | (ยังไม่มี — ใส่ด้วย plan.py hyp) | - | - |\n")
+        out.append("| - | (none yet — add one with plan.py hyp) | - | - |\n")
     out.append("\n## Probe log\n\n| time | H | action | result | new info |\n|---|---|---|---|---|\n")
     for row in d["log"][-30:]:
         out.append("| %s | H%s | %s | %s | %s |\n" % tuple(cell(x) for x in row))
@@ -137,22 +137,22 @@ def budget_line(d):
 def warnings(d):
     out = []
     if d["hyps"] and d["hyps"][-1]["probes"] >= BUDGET["probes"]:
-        out.append("hypothesis H%d ครบ %d probes -> ตั้ง hypothesis ใหม่ (ห้ามยิงซ้ำ)" % (
+        out.append("hypothesis H%d used %d probes -> form a new hypothesis (do not repeat)" % (
             d["hyps"][-1]["id"], BUDGET["probes"]))
     if d["noinfo"] >= BUDGET["noinfo"]:
-        out.append("%d actions ติดกันไม่มีข้อมูลใหม่ -> park หรือ re-rank" % d["noinfo"])
+        out.append("%d consecutive actions with no new information -> park or re-rank" % d["noinfo"])
     if d["actions"] >= BUDGET["actions"]:
-        out.append("ครบ %d actions -> park + เขียน blocker" % BUDGET["actions"])
+        out.append("%d actions reached -> park + write the blocker" % BUDGET["actions"])
     if d.get("started"):
         try:
             mins = (datetime.now() - datetime.strptime(d["started"], "%Y-%m-%d %H:%M")).total_seconds() / 60
             if mins >= BUDGET["minutes"] and d["status"] in ("active", "new"):
-                out.append("ใช้เวลา %.0f นาที (เพดาน %d) -> park เว้นแต่ chain กำลังคืบหน้าชัด" % (
+                out.append("%.0f minutes used (limit %d) -> park unless a chain is clearly progressing" % (
                     mins, BUDGET["minutes"]))
         except ValueError:
             pass
     if d["submits"] >= 3 and d["status"] != "solved":
-        out.append("submit ไป %d ครั้ง -> ต้องมี hypothesis ใหม่ก่อนส่งครั้งถัดไป (--force)" % d["submits"])
+        out.append("%d submissions -> a new hypothesis is required before the next submit (--force)" % d["submits"])
     return out
 
 
@@ -311,15 +311,15 @@ def cmd_open(a):
     print("[ok] %s" % p)
     print("[state] %s" % (out / "STATE.md"))
     print(budget_line(d))
-    print("อ่านตามลำดับ: STATE.md -> PLAN.md -> README.md")
-    print("Next: grep flag regex จาก README/challenge.json แล้วทำ sweep ให้ครบ 6 ข้อ")
+    print("Read in order: STATE.md -> PLAN.md -> README.md")
+    print("Next: grep the flag regex from README/challenge.json, then complete all 6 sweep items")
 
 
 def cmd_hyp(a):
     ch = Path(a.challenge)
     d = load_plan(ch)
     if d["hyps"] and d["hyps"][-1]["probes"] < BUDGET["probes"]:
-        print("[!] H%d ยังเหลือ probe — ยิงให้ครบก่อนเพิ่ม hypothesis ใหม่" % d["hyps"][-1]["id"])
+        print("[!] H%d still has probes left — use them before adding a new hypothesis" % d["hyps"][-1]["id"])
     hid = (d["hyps"][-1]["id"] + 1) if d["hyps"] else 1
     d["hyps"].append({"id": hid, "text": a.text, "status": "open", "probes": 0})
     d["status"] = "active"
@@ -341,7 +341,7 @@ def cmd_probe(a):
         if a.hyp not in ids:
             raise SystemExit("[!] no such hypothesis H%s (have %s)" % (a.hyp, ids))
         if d["hyps"][-1]["id"] != a.hyp:
-            print("[!] note: H%s ไม่ใช่ hypothesis ล่าสุด — ปกติให้ยิง H%d" % (a.hyp, d["hyps"][-1]["id"]))
+            print("[!] note: H%s is not the latest hypothesis — normally probe H%d" % (a.hyp, d["hyps"][-1]["id"]))
         h = [x for x in d["hyps"] if x["id"] == a.hyp][0]
     else:
         h = d["hyps"][-1]
@@ -364,13 +364,13 @@ def cmd_probe(a):
         mark_solved(ch, d, a.flag, resolve_out(a))
         return
     if not a.flag and FLAG_HINT.search(a.result or ""):
-        print("[!] result มี flag-like string -> ยืนยันจาก output แล้วรันซ้ำด้วย --flag '<value>'")
+        print("[!] result contains a flag-like string -> confirm from output, then rerun with --flag '<value>'")
     for w in warnings(d):
         print("[HALT] " + w)
     if new:
-        print("Next: ต่อยอดจาก '%s' — ระบุ 1 action ถัดไปแล้วยิง" % a.result)
+        print("Next: build on '%s' — state the next single action, then fire" % a.result)
     else:
-        print("Next: ไม่มีข้อมูลใหม่ -> เปลี่ยนตัวแปร 1 อย่าง หรือเปลี่ยน hypothesis")
+        print("Next: no new information -> change one variable or change the hypothesis")
 
 
 def cmd_park(a):
@@ -387,7 +387,7 @@ def cmd_park(a):
             r["blocker"] = a.blocker
     save_state(out, rows)
     print("[parked] %s: %s" % (d["id"], a.blocker))
-    print("Next: plan.py board --out %s -> เลือกข้อถัดไป" % out)
+    print("Next: plan.py board --out %s -> choose the next challenge" % out)
 
 
 def mark_solved(ch: Path, d, flag: str, out: Path):
@@ -402,7 +402,7 @@ def mark_solved(ch: Path, d, flag: str, out: Path):
             r["blocker"] = ""
     save_state(out, rows)
     print("[solved] %s" % d["id"])
-    print("Next: Mode 2 writeup -> references/writeup-template.md (เขียนจาก PLAN.md + exploit.py)")
+    print("Next: Mode 2 writeup -> references/writeup-template.md (write from PLAN.md + exploit.py)")
 
 
 def cmd_solve(a):
@@ -418,8 +418,8 @@ def cmd_submit(a):
         d["submits"] += 1
         if d["submits"] > 3 and not a.force:
             save_plan(ch, d)
-            print("[BLOCKED] submit ไป %d ครั้ง (>3) — ต้องมี hypothesis ใหม่จริงก่อนส่งอีก" % d["submits"])
-            print("Next: plan.py hyp --text '<hypothesis ใหม่>' แล้วค่อย submit --force")
+            print("[BLOCKED] %d submissions (>3) — a genuinely new hypothesis is required before submitting again" % d["submits"])
+            print("Next: plan.py hyp --text '<new hypothesis>' then submit --force")
             sys.exit(2)
     d["log"].append([now(), "-", "submit:%s" % a.result, "attempt %d" % d["submits"], "no"])
     save_plan(ch, d)
@@ -490,8 +490,8 @@ def main():
     p = sub.add_parser("open", help="create/reopen PLAN.md in a challenge dir")
     p.add_argument("--challenge", required=True)
     p.add_argument("--out")
-    p.add_argument("--flag-format", dest="flag_format", help="เช่น 'flag{...}' (จาก challenge.json/README)")
-    p.add_argument("--goal", help="เป้าหมายของข้อนี้")
+    p.add_argument("--flag-format", dest="flag_format", help="e.g. 'flag{...}' (from challenge.json/README)")
+    p.add_argument("--goal", help="goal for this challenge")
     p.add_argument("--id")
     p.add_argument("--name")
     p.add_argument("--cat")
@@ -512,7 +512,7 @@ def main():
     p.add_argument("--result", required=True)
     p.add_argument("--new-info", dest="new_info", default="no")
     p.add_argument("--sweep", nargs="*", help="sweep item numbers completed, e.g. 1 2 3")
-    p.add_argument("--flag", help="ถ้า probe นี้ได้ flag: mark solved ทันที (ลด 1 call)")
+    p.add_argument("--flag", help="if this probe produced the flag: mark solved immediately (saves 1 call)")
     p.set_defaults(fn=cmd_probe)
 
     p = sub.add_parser("park", help="park the challenge with a blocker")

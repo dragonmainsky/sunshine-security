@@ -93,7 +93,7 @@ class LibraryCliTests(unittest.TestCase):
         r = self.cli("menu")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("Security Library", r.stdout)
-        self.assertIn("ค้นหา playbook + reference", r.stdout)
+        self.assertIn("Search playbooks + reference", r.stdout)
 
 
 if __name__ == "__main__":

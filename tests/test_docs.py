@@ -21,11 +21,12 @@ class DocsTests(unittest.TestCase):
             self.assertNotIn(word, self.text)
 
     def test_menu_has_ctf_and_security_modes(self):
-        for item in ("1) CTF: ทำข้อถัดไป", "2) CTF: ดูคิว / เริ่มโจทย์",
-                     "3) Security Library: เลือกหมวด",
-                     "4) ค้นหา playbook + reference",
-                     "5) บันทึก flag / writeup", "6) บันทึกบทเรียน",
-                     "7) ตรวจระบบ"):
+        for item in ("1) CTF: next challenge",
+                     "2) CTF: queue / start challenge",
+                     "3) Security Library: choose domain",
+                     "4) Search playbooks + reference",
+                     "5) Record flag / writeup", "6) Record lesson",
+                     "7) System check"):
             self.assertIn(item, self.text)
 
     def test_activation_lines_are_exact(self):
@@ -73,7 +74,8 @@ class DocsTests(unittest.TestCase):
             self.assertTrue((readme.parent / link).resolve().exists(), link)
 
     def test_natural_language_trigger(self):
-        self.assertIn("ช่วยแก้ CTF", self.text)
+        self.assertIn("solve this CTF", self.text)
+        self.assertIn("security task", self.text)
 
     def test_line_limit(self):
         self.assertLessEqual(len(self.text.splitlines()), 170)
@@ -89,8 +91,8 @@ class DocsTests(unittest.TestCase):
         self.assertIn("token", self.text.lower())
         readme = (ROOT / "README.md").read_text(encoding="utf-8").lower()
         self.assertIn("ctfd", readme)
-        self.assertIn("ยืนยัน", readme)
-        self.assertNotIn("ไม่มี login / fetch / submit อัตโนมัติ", readme)
+        self.assertIn("confirm", readme)
+        self.assertNotIn("no automatic login / fetch / submit", readme)
 
     def test_operating_loop_documents_lesson_capture(self):
         text = (ROOT / "references" / "operating-loop.md").read_text(
@@ -125,7 +127,7 @@ class DocsTests(unittest.TestCase):
         text = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("install.ps1", text)
         self.assertIn("install.sh", text)
-        self.assertIn("1) CTF: ทำข้อถัดไป", text)
+        self.assertIn("1) CTF: next challenge", text)
 
     def test_gitignore_has_no_removed_credentials_file(self):
         text = (ROOT / ".gitignore").read_text(encoding="utf-8")

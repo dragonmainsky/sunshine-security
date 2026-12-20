@@ -17,6 +17,8 @@
 | mixed upper/lower letters, spaces between words | Caesar/ROT/Atbash/Vigenère | brute per the table below |
 | `n e c` / PEM | RSA | checklist below |
 | ciphertext length is a multiple of 16 | AES block | check the mode |
+| `q`, `n`, `m`, `A`, `b` (KEM public data) | LWE / lattice | strip any known bias, embed, LLL |
+| two ciphertexts/tickets with the same nonce | GCM/CTR nonce reuse | recover the keystream (and the GHASH key for GCM) |
 
 ## Classic ciphers — brute before thinking
 

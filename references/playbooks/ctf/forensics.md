@@ -55,6 +55,9 @@ tcpdump -nn -tttt -A -r cap.pcap 'tcp port <data_port>'  # FTP data payload (STO
 | FTP capture | control channel 21 -> `PASV`/`PORT` -> data port -> `tcpdump -A` payload |
 | PostgreSQL 5432 with credentials | use `psql` or Python venv + `pg8000`; enumerate `pg_database` -> `information_schema.tables/columns` -> sample rows |
 | netcat listener trigger on internal port | if external `nc` hangs in `SYN-SENT`, run inside target shell: `dd if=/dev/zero bs=1M count=2 \| nc 127.0.0.1 PORT`; for message triggers use `printf 'message\n' \| nc ...` with trailing newline; then check `/tmp` for randomized `flag_*.txt` |
+| registry hives + `setupapi` log | USB history: parse ShellBags (BagMRU) - deleted folders persist |
+| `$MFT` + EVTX + `$LogFile` | decode 4688 EncodedCommand -> ADS -> base64 -> XOR with the `$FILE_NAME` FILETIME (SI may be timestomped) |
+| PNG/JPEG with a suspicious size | `python ${SKILL_DIR}/scripts/stego_carve.py scan img.png` -> carve the trailer |
 
 ## Lessons
 

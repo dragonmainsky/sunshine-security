@@ -24,7 +24,7 @@ if sys.platform == "win32":
 
 ROOT = Path(__file__).resolve().parent.parent
 PLAN = ROOT / "scripts" / "plan.py"
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 FLAG_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9_]{1,24}\{[^}\n]{3,100}\}")
 GENERIC_FLAG_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{1,24}\{[^{}\r\n]+\}$")
 PLAN_DOC_RE = re.compile(r"<!-- plan: (\{.*?\}) -->", re.S)
@@ -59,7 +59,8 @@ USERPATH_RE = re.compile(
     r"(?:[A-Za-z]:\\Users\\[^\\\s]+|/home/[^/\s]+|/Users/[^/\s]+)")
 SAFE_SHIP_SOURCE_RE = re.compile(r"^[a-z]+(?: [a-z]+){0,3}$")
 LESSON_LINE_RE = re.compile(r"^- \d{4}-\d{2}-\d{2} \| (.*)$")
-PLAYBOOK_CATS = ("web", "reverse", "crypto", "forensics", "pwn", "misc", "mobile")
+PLAYBOOK_CATS = ("web", "reverse", "crypto", "forensics", "network", "pwn",
+                 "misc", "mobile")
 PLAYBOOK_AUTO_HEADING = "## Auto Lessons"
 PLAYBOOK_MAX_AUTO = 8
 PLAYBOOK_MAX_LINES = 80

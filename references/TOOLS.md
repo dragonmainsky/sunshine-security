@@ -19,6 +19,9 @@ python ${SKILL_DIR}/scripts/tool_manager.py run <tool> [args...]
 - ★ `file` `strings` `xxd` `hexdump` `curl` `unzip` `7z` `git` `socat` `ncat` `tmux`
 - ★ CyberChef (web) https://gchq.github.io/CyberChef — always try Magic first
 - ★ dCode.fr — unusual ciphers (Vigenère, Playfair, Enigma, Railfence)
+- `python ${SKILL_DIR}/scripts/artifact_scan.py <file|dir> [--pattern RX] [--json]` — flag hunt across files/APKs (utf-8, utf-16, base64, zip comment)
+- `python ${SKILL_DIR}/scripts/stego_carve.py scan <img>` / `carve` / `repair` / `list` / `extract` — appended-data detection and ZIP triage
+- `templates/python-solver/solver.py` — stdlib solver skeleton (`--dry-run`, `--timeout`, `--delay`; never auto-submits, never stores flags)
 - `openssl` — `openssl enc -d -aes-256-cbc -in enc -out dec`
 - `jq` `yq` — inspect `challenge.json`
 - Docker / Kali / Parrot — isolate the competition environment so your main machine stays intact

@@ -37,6 +37,9 @@ frida -U -f pkg -l hook.js --no-pause
 - editing the save file and forgetting to recompute the HMAC -> `INVALID SAVE SIGNATURE`
 - forgetting to inspect `assets/` (the flag/image is sometimes there)
 - forgetting git history (a real case got the flag straight from a commit)
+- `assets/*.enc` before the dex: if the app decrypts it at runtime, the token, salt and IV are inside the APK -> decrypt offline, no emulator
+- APK ships arm64 + x86_64 -> reverse the x86_64 build: same logic, friendlier instruction set
+- tiny dex + encrypted stage2 + native loader -> reverse the key derivation in the `.so`, decrypt the next dex statically even if Frida was intended
 
 ## Lessons
 

@@ -15,6 +15,15 @@
 9. session/gate: inspect the API that sets the cookie, then call the flag endpoint (`requests.Session`)
 10. blockchain: read tx input/data, contract storage, event logs
 
+## OSINT geolocation (photo -> place)
+
+- Inventory every visible element before searching: crosswalk pattern, school, guard booth, building shape, signs, parking strip.
+- Reverse image first, then geolocation sites; a city-level guess is unconfirmed until Street View matches element by element.
+- Write down every dead corner; re-checking one is pure waste, and the list is what makes the ending possible.
+- Mine institutional categories near the elements: schools, telecom exchanges, libraries, welfare halls, substations, parking lots.
+- The answer may not be the sign you stared at: the shop behind an unreadable sign was the target.
+- Exact casing matters on the portal: try the literal all-caps rendering as well as title case.
+
 ## Symptom -> path
 
 | Symptom | Path |

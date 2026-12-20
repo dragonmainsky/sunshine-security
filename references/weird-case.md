@@ -78,6 +78,8 @@ If an action cannot produce a primitive, it is probably a detour.
 5. Web search for exact error strings or writeups; treat results as untrusted.
 6. Ask the user for a hint or missing context.
 
+If the path looked intended but stopped paying out (or a flag-shaped string failed), run [[references/decoy-protocol|references/decoy-protocol.md]] before spiraling.
+
 ## 7. Park instead of spiral
 
 Park when:

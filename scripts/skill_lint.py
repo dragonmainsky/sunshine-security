@@ -215,7 +215,8 @@ def check_playbooks():
 
 def check_scripts():
     for name in ("plan.py", "ctf.py", "ctf_library.py", "ctfd_client.py",
-                 "tool_manager.py", "unzip_recursive.py", "skill_lint.py"):
+                 "tool_manager.py", "unzip_recursive.py", "skill_lint.py",
+                 "artifact_scan.py", "stego_carve.py"):
         if not (ROOT / "scripts" / name).exists():
             err("scripts/%s missing" % name)
 

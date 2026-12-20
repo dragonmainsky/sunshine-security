@@ -94,6 +94,15 @@ class LearnTests(unittest.TestCase):
         self.assertIn("temp trigger -> temp action",
                       pb.read_text(encoding="utf-8"))
 
+    def test_appends_to_network_playbook(self):
+        r = self.learn("--text", "temp net trigger -> temp net action",
+                       "--source", "network challenge")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        pb = self.skill / "references" / "playbooks" / "ctf" / "network.md"
+        self.assertTrue(pb.exists())
+        self.assertIn("temp net trigger -> temp net action",
+                      pb.read_text(encoding="utf-8"))
+
     def test_list_and_search(self):
         self.learn("--text", "alpha beta", "--source", "web challenge")
         self.learn("--text", "gamma delta", "--source", "web challenge")

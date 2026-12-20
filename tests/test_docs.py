@@ -42,15 +42,21 @@ class DocsTests(unittest.TestCase):
             self.assertIn(line, self.text)
 
     def test_playbook_index_is_complete(self):
-        for name in ("web", "reverse", "crypto", "forensics", "pwn", "misc",
-                     "mobile"):
+        for name in ("web", "reverse", "crypto", "forensics", "network",
+                     "pwn", "misc", "mobile"):
             self.assertIn("references/playbooks/ctf/%s.md" % name, self.text)
 
     def test_ctf_playbooks_live_under_ctf(self):
-        for name in ("web", "reverse", "crypto", "forensics", "pwn", "misc",
-                     "mobile"):
+        for name in ("web", "reverse", "crypto", "forensics", "network",
+                     "pwn", "misc", "mobile"):
             self.assertTrue(
                 (ROOT / "references" / "playbooks" / "ctf" / (name + ".md")).exists())
+
+    def test_case_study_and_decoy_protocol_are_linked(self):
+        for rel in ("references/decoy-protocol.md",
+                    "references/lessons/2026-asean-starquest.md"):
+            self.assertTrue((ROOT / rel).exists(), rel)
+            self.assertIn(rel, self.text, rel)
 
     def test_domain_index_has_fourteen_domains(self):
         text = (ROOT / "references" / "domains" / "INDEX.md").read_text(

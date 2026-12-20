@@ -24,6 +24,9 @@
 | Python packaged (PyInstaller) | `pyinstxtractor` + `decompyle3` |
 | anti-debug | patch the `ptrace` check / use `LD_PRELOAD` |
 | flag is built from input | write a solver that reverses the transform |
+| key format + no useful strings | state machine: dump the DFA transition table, DFS the accepting path |
+| custom VM bytecode + runner | map the dispatch loop, write a disassembler, invert the checks |
+| JIT/MBA soup in a stripped ELF | simplify symbolically (z3), solve the linear system mod 2^32 |
 
 ## Commands
 

@@ -1,6 +1,6 @@
 # Sunshine Security
 
-![version](https://img.shields.io/badge/version-1.2.0-blue)
+![version](https://img.shields.io/badge/version-1.3.0-blue)
 ![python](https://img.shields.io/badge/python-3.10%2B-3776AB)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
@@ -12,10 +12,12 @@ A one-door cybersecurity skill: the original CTF mode + a Security Library, file
 
 - **Plan + budget that survive**: `PLAN.md` / `STATE.md` live in the challenge folder and queue; after context compaction you can continue.
 - **One door**: `ctf.py` has a 7-item menu from starting a challenge to checking the system.
-- **7 playbooks**: Web, Reverse, Crypto, Forensics, Pwn, Misc, Mobile — read only the category you need.
+- **8 playbooks**: Web, Reverse, Crypto, Forensics, Network, Pwn, Misc, Mobile — read only the category you need.
 - **Real web work**: use curl / a browser / an exploit script against the target URL.
 - **Optional browser automation**: `scripts/browser_auto.py` (Playwright) drives JS-heavy pages - login flows, uploads, request logging - and never submits flags.
+- **Optional stdlib helpers**: `scripts/artifact_scan.py` (flag hunt across files/APKs in utf-8, utf-16 and base64) and `scripts/stego_carve.py` (appended-data detection, carving, ZIP header repair and entry triage), plus a `templates/python-solver/` skeleton.
 - **Optional Rust helper**: `rust/sunshine-tool` (zero-dependency strings/entropy/hexdump) plus a Rust solver guide in `references/rust.md` for compute-heavy work or native binaries.
+- **Case study + decoy protocol**: `references/lessons/2026-asean-starquest.md` distills a public event writeup into techniques and dead ends; `references/decoy-protocol.md` keeps a promising-but-fake path from eating an hour.
 - **English-first writeups**: a required structure written from real evidence, not memory. Thai is available when the user explicitly asks for it.
 - **Auto-learned lessons**: 0–3 genuinely new lessons are saved automatically after solving/parking directly into the skill's auto-lessons file after strict validation; sensitive content is rejected.
 

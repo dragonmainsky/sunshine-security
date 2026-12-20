@@ -6,7 +6,7 @@ compatibility: claude, claude-code, chatgpt, codex, opencode
 metadata:
   author: sunshine
   language: en
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # Sunshine Security v1
@@ -108,13 +108,12 @@ python ${SKILL_DIR}/scripts/ctf.py library open "topic"
 |---|---|
 | [[references/operating-loop\|references/operating-loop.md]] | Starting the first challenge / after context compaction / when going in circles |
 | `references/playbooks/ctf/<cat>.md` | Starting a challenge in that category (read one file, not the others) |
-| [[references/domains/INDEX\|references/domains/INDEX.md]] | Choosing a Security Library domain |
-| [[references/playbooks/security/README\|references/playbooks/security/README.md]] | Security Library landing page / routing table |
-| [[references/weird-case\|references/weird-case.md]] | The challenge does not fit a category / normal methods fail |
+| [[references/domains/INDEX\|references/domains/INDEX.md]] · [[references/playbooks/security/README\|references/playbooks/security/README.md]] | Choosing a Security Library domain / routing table |
+| [[references/weird-case\|references/weird-case.md]] · [[references/decoy-protocol\|references/decoy-protocol.md]] | The challenge does not fit a category / normal methods fail / decoys and dead ends |
 | [[references/os-matrix\|references/os-matrix.md]] | Unsure about a command across operating systems |
 | [[references/writeup-template\|references/writeup-template.md]] | The flag is found, or the user asks for a writeup |
 | [[references/worker-prompt\|references/worker-prompt.md]] | Spawning a subagent |
-| [[references/lessons/README\|references/lessons/README.md]] | Lesson schema |
+| [[references/lessons/README\|references/lessons/README.md]] · [[references/lessons/2026-asean-starquest\|references/lessons/2026-asean-starquest.md]] | Lesson schema · case-study techniques |
 | [[references/TOOLS\|references/TOOLS.md]] · [[references/rust\|references/rust.md]] | List of ~140 tools; optional Rust helper + solver guide |
 | `scripts/ctf.py` | Single entry point: menu/start/board/next/flag/status/writeup/learn/doctor |
 | `scripts/plan.py` | PLAN/STATE/budget engine (use through ctf.py first) |
@@ -128,6 +127,7 @@ python ${SKILL_DIR}/scripts/ctf.py library open "topic"
 | binary, APK, .NET, JAR, wasm | [[references/playbooks/ctf/reverse\|references/playbooks/ctf/reverse.md]] |
 | string/ciphertext/RSA/hash | [[references/playbooks/ctf/crypto\|references/playbooks/ctf/crypto.md]] |
 | image/audio/document/zip/pcap/memory | [[references/playbooks/ctf/forensics\|references/playbooks/ctf/forensics.md]] |
+| pcap/DNS/TLS/gRPC/covert channel | [[references/playbooks/ctf/network\|references/playbooks/ctf/network.md]] |
 | ELF + remote + "give shell" | [[references/playbooks/ctf/pwn\|references/playbooks/ctf/pwn.md]] |
 | puzzle/encoding/jail/OSINT | [[references/playbooks/ctf/misc\|references/playbooks/ctf/misc.md]] |
 | APK/Flutter/mobile app | [[references/playbooks/ctf/mobile\|references/playbooks/ctf/mobile.md]] |
@@ -143,7 +143,7 @@ python ${SKILL_DIR}/scripts/tool_manager.py list
 ```
 
 Not enough tools -> download into `tools/` or write your own solver. Never conclude that something is impossible just because a tool is missing.
-Optional helpers: `scripts/browser_auto.py` (Playwright) for JS-heavy web targets; `rust/sunshine-tool` (strings/entropy/hexdump) + `templates/rust-solver/` for native work — [[references/rust|references/rust.md]].
+Optional helpers: `scripts/browser_auto.py` (Playwright) for JS-heavy web targets; `scripts/artifact_scan.py` (flag hunt in archives/APKs) + `scripts/stego_carve.py` (appended-data carve/repair/ZIP triage); `templates/python-solver/`; `rust/sunshine-tool` (strings/entropy/hexdump) + `templates/rust-solver/` for native work — [[references/rust|references/rust.md]].
 Install/update: see [[README|README.md]] (install.ps1 / install.sh).
 
 ## Final checklist (before every reply)

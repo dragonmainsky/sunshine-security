@@ -84,6 +84,29 @@ class ArtifactScanTests(unittest.TestCase):
         self.assertIn("FLAG{utf16_hit}", r.stdout)
         self.assertIn("AndroidManifest.xml", r.stdout)
 
+    def test_max_size_skips_oversized_entries(self):
+        apk = self.base / "big.zip"
+        with zipfile.ZipFile(apk, "w") as z:
+            z.writestr("small.txt", "FLAG{small_hit}")
+            z.writestr("big.txt", "FLAG{big_hit}" + "A" * 100000)
+        r = run(SCRIPT, str(apk), "--max-size", "1000", "--json")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        matches = [h["match"] for h in json.loads(r.stdout)["hits"]]
+        self.assertIn("FLAG{small_hit}", matches)
+        self.assertNotIn("FLAG{big_hit}", matches)
+
+    def test_urlsafe_base64_blobs_are_decoded(self):
+        # 0xe1 0x8f 0xbf is valid UTF-8 and its base64 contains +/ -> -_ .
+        text = b"\xe1\x8f\xbfFLAG{urlsafe_hit}".decode("utf-8")
+        blob = base64.urlsafe_b64encode(text.encode()).decode()
+        self.assertTrue("-" in blob or "_" in blob, blob)
+        target = self.base / "urlsafe.txt"
+        target.write_text(blob, encoding="utf-8")
+        r = run(SCRIPT, str(target), "--json")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        hits = json.loads(r.stdout)["hits"]
+        self.assertIn("FLAG{urlsafe_hit}", [h["match"] for h in hits])
+
 
 if __name__ == "__main__":
     unittest.main()

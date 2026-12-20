@@ -28,10 +28,15 @@ def parse_args(argv=None):
     return ap.parse_args(argv)
 
 
-def solve(data: bytes) -> bytes:
-    """Challenge transform goes here. Return the candidate plaintext."""
+def solve(data: bytes, deadline=None) -> bytes:
+    """Challenge transform goes here. Return the candidate plaintext.
+
+    `deadline` is a time.monotonic() value; raise TimeoutError when passed.
+    """
     # Example: single-byte XOR brute force.
     for key in range(256):
+        if deadline is not None and time.monotonic() > deadline:
+            raise TimeoutError("solve deadline exceeded")
         out = bytes(b ^ key for b in data)
         if b"{" in out and out.isascii() and all(32 <= c < 127 or c in b"\r\n" for c in out):
             return out
@@ -52,7 +57,11 @@ def main(argv=None):
         return 0
 
     start = time.monotonic()
-    result = solve(data)
+    try:
+        result = solve(data, deadline=start + a.timeout)
+    except TimeoutError:
+        print("[!] exceeded --timeout %.1fs" % a.timeout, file=sys.stderr)
+        return 3
     elapsed = time.monotonic() - start
     if elapsed > a.timeout:
         print("[!] exceeded --timeout %.1fs (took %.1fs)"

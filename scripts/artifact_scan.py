@@ -42,7 +42,8 @@ def scan_blob(source, data, pattern, max_size):
             text = data.decode(enc, errors="ignore")
         hits.extend(_text_hits(source, enc, text, pattern))
     for blob in B64_RE.findall(data):
-        padded = blob + b"=" * (-len(blob) % 4)
+        padded = blob.replace(b"-", b"+").replace(b"_", b"/")
+        padded += b"=" * (-len(padded) % 4)
         try:
             decoded = base64.b64decode(padded, validate=False)
         except (binascii.Error, ValueError):
@@ -62,11 +63,14 @@ def scan_zip(path, pattern, max_size):
             hits.extend(scan_blob("<zip-comment>", z.comment, pattern,
                                   max_size))
         for info in z.infolist():
-            if info.is_dir():
+            if info.is_dir() or info.file_size > max_size:
                 continue
             try:
-                data = z.read(info)
+                with z.open(info) as fh:
+                    data = fh.read(max_size + 1)
             except (RuntimeError, zipfile.BadZipFile, OSError):
+                continue
+            if len(data) > max_size:
                 continue
             hits.extend(scan_blob(info.filename, data, pattern, max_size))
     return hits
@@ -83,8 +87,11 @@ def scan_path(path, pattern, max_size):
             if zipfile.is_zipfile(f):
                 hits.extend(scan_zip(f, pattern, max_size))
             else:
-                hits.extend(scan_blob(str(f), f.read_bytes(), pattern,
-                                      max_size))
+                if f.stat().st_size > max_size:
+                    continue
+                with open(f, "rb") as fh:
+                    data = fh.read(max_size + 1)
+                hits.extend(scan_blob(str(f), data, pattern, max_size))
         except OSError as exc:
             print("[!] skip %s: %s" % (f, exc), file=sys.stderr)
     seen, unique = set(), []

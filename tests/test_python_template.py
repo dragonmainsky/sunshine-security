@@ -1,7 +1,9 @@
 import ast
+import importlib.util
 import py_compile
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -10,6 +12,13 @@ from tests.helpers import ROOT, run
 TEMPLATE = ROOT / "templates" / "python-solver"
 SOLVER = TEMPLATE / "solver.py"
 README = TEMPLATE / "README.md"
+
+
+def load_solver():
+    spec = importlib.util.spec_from_file_location("sunshine_solver", SOLVER)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class PythonTemplateTests(unittest.TestCase):
@@ -46,6 +55,11 @@ class PythonTemplateTests(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("dry-run", r.stdout.lower())
         self.assertIn("3 bytes", r.stdout)
+
+    def test_solve_honors_deadline(self):
+        solver = load_solver()
+        with self.assertRaises(TimeoutError):
+            solver.solve(b"\x00" * 200000, deadline=time.monotonic() - 1)
 
     def test_missing_input_file_fails_cleanly(self):
         r = run(SOLVER, str(self.base / "nope.bin"))

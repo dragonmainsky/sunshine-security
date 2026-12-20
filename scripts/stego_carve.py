@@ -104,7 +104,10 @@ def safe_parts(name):
     if p.is_absolute() or ".." in p.parts:
         return None
     parts = [part for part in p.parts if part not in ("", ".")]
-    return parts or None
+    # Reject Windows drive-relative names like C:evil.txt.
+    if not parts or any(":" in part for part in parts):
+        return None
+    return parts
 
 
 def main(argv=None):
@@ -135,6 +138,8 @@ def main(argv=None):
     p.add_argument("outdir")
     p.add_argument("--content-regex", default=None,
                    help="only extract entries whose bytes match this regex")
+    p.add_argument("--max-size", type=int, default=64 * 1024 * 1024,
+                   help="skip entries larger than this many bytes")
 
     a = ap.parse_args(argv)
 
@@ -189,23 +194,28 @@ def main(argv=None):
 
     if a.cmd == "extract":
         outdir = Path(a.outdir)
+        root = outdir.resolve()
         rx = re.compile(a.content_regex.encode()) if a.content_regex else None
         written = skipped = 0
         with zipfile.ZipFile(archive) as z:
             for info in z.infolist():
-                if info.is_dir():
+                if info.is_dir() or info.file_size > a.max_size:
                     continue
                 parts = safe_parts(info.filename)
-                if parts is None:
+                target = outdir.joinpath(*parts) if parts else None
+                if target is None or not target.resolve().is_relative_to(root):
                     print("[!] blocked unsafe path: %s" % info.filename,
                           file=sys.stderr)
                     skipped += 1
                     continue
-                data = z.read(info)
+                with z.open(info) as fh:
+                    data = fh.read(a.max_size + 1)
+                if len(data) > a.max_size:
+                    skipped += 1
+                    continue
                 if rx is not None and not rx.search(data):
                     skipped += 1
                     continue
-                target = outdir.joinpath(*parts)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(data)
                 written += 1

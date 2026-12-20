@@ -126,6 +126,31 @@ class StegoCarveTests(unittest.TestCase):
         self.assertFalse((self.base / "escape.txt").exists())
         self.assertFalse((out / "escape.txt").exists())
 
+    def test_extract_blocks_windows_drive_relative(self):
+        archive = self.base / "nested.zip"
+        archive.write_bytes(zip_bytes({
+            "ok.txt": b"FLAG{ok}",
+            "C:evil.txt": b"FLAG{drive}",
+        }))
+        out = self.base / "out"
+        r = run(SCRIPT, "extract", str(archive), str(out), cwd=self.base)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue((out / "ok.txt").exists())
+        self.assertFalse((self.base / "evil.txt").exists())
+        self.assertFalse((out / "C:evil.txt").exists())
+
+    def test_extract_respects_max_size(self):
+        archive = self.base / "nested.zip"
+        archive.write_bytes(zip_bytes({
+            "small.txt": b"FLAG{small}",
+            "big.txt": b"FLAG{big}" + b"A" * 100000,
+        }))
+        out = self.base / "out"
+        r = run(SCRIPT, "extract", str(archive), str(out), "--max-size", "1000")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue((out / "small.txt").exists())
+        self.assertFalse((out / "big.txt").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

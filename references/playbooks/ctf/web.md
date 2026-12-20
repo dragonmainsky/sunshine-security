@@ -47,6 +47,16 @@ ffuf -u http://TARGET/FUZZ -w wordlist.txt -mc 200,301,302,403
 python ${SKILL_DIR}/tools/jwt_tool.py <JWT> -T      # tamper / crack
 ```
 
+## Browser automation (optional)
+
+`scripts/browser_auto.py` for JS-heavy apps where curl fails (needs `pip install playwright` + `python -m playwright install chromium`).
+
+```bash
+python ${SKILL_DIR}/scripts/browser_auto.py https://TARGET/ --do "fill:#user=admin" --do "click:#login" --do "waitfor:#dashboard" --screenshot out.png --html out.html --log-requests
+```
+
+Actions run in order: `fill:<sel>=<value>`, `click:<sel>`, `upload:<sel>=<path>`, `press:<sel>=<key>`, `wait:<ms>`, `waitfor:<sel>`. Stay in scope; never auto-submit flags.
+
 ## Lessons
 
 - [[references/lessons/2026-tctt|references/lessons/2026-tctt.md]] (backup dir, LFI->JWT forge)

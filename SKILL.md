@@ -6,7 +6,7 @@ compatibility: claude, claude-code, chatgpt, codex, opencode
 metadata:
   author: sunshine
   language: en
-  version: "1.0"
+  version: "1.1.0"
 ---
 
 # Sunshine Security v1
@@ -143,6 +143,7 @@ python ${SKILL_DIR}/scripts/tool_manager.py list
 ```
 
 Not enough tools -> download into `tools/` or write your own solver. Never conclude that something is impossible just because a tool is missing.
+Optional browser helper: `scripts/browser_auto.py` (Playwright) for JS-heavy web targets.
 Install/update: see [[README|README.md]] (install.ps1 / install.sh).
 
 ## Final checklist (before every reply)

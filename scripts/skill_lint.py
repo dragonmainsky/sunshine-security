@@ -85,8 +85,9 @@ def check_frontmatter():
     m = re.search(r'^\s*version:\s*"?([\d.]+)"?', fm, re.M)
     ver = m.group(1) if m else None
     info.append("version: %s" % (ver or "?"))
-    if ver != "1.0":
-        err("SKILL.md frontmatter: version must be 1.0 (found %s)" % (ver or "?"))
+    if not ver or not re.match(r"^\d+\.\d+\.\d+$", ver):
+        err("SKILL.md frontmatter: version must be semver (found %s)"
+            % (ver or "?"))
 
 
 def check_budgets():

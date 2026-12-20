@@ -14,6 +14,7 @@ A one-door cybersecurity skill: the original CTF mode + a Security Library, file
 - **One door**: `ctf.py` has a 7-item menu from starting a challenge to checking the system.
 - **7 playbooks**: Web, Reverse, Crypto, Forensics, Pwn, Misc, Mobile — read only the category you need.
 - **Real web work**: use curl / a browser / an exploit script against the target URL.
+- **Optional browser automation**: `scripts/browser_auto.py` (Playwright) drives JS-heavy pages - login flows, uploads, request logging - and never submits flags.
 - **English-first writeups**: a required structure written from real evidence, not memory. Thai is available when the user explicitly asks for it.
 - **Auto-learned lessons**: 0–3 genuinely new lessons are saved automatically after solving/parking directly into the skill's auto-lessons file after strict validation; sensitive content is rejected.
 
@@ -21,7 +22,7 @@ A one-door cybersecurity skill: the original CTF mode + a Security Library, file
 
 - No automatic login; CTFd is opt-in (API token) and submission requires confirmation.
 - No training / ladder mode.
-- No auto-solve and no browser automation.
+- No auto-solve; browser automation is optional and manual-submit only.
 - No npm/pip package as the installer — use the shell installer.
 
 ## Install

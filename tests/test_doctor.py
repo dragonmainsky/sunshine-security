@@ -1,3 +1,4 @@
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -31,7 +32,9 @@ class DoctorTests(unittest.TestCase):
         r = run(CTF, "version")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout.strip(), VERSION)
-        self.assertEqual(VERSION, "1.0")
+        skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        skill_ver = re.search(r'version:\s*"([\d.]+)"', skill).group(1)
+        self.assertEqual(VERSION, skill_ver)
 
 
 if __name__ == "__main__":

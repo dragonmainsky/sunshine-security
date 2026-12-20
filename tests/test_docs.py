@@ -14,7 +14,11 @@ class DocsTests(unittest.TestCase):
 
     def test_new_identity_and_version(self):
         self.assertRegex(self.text, r'(?m)^name:\s*"?sunshine-security"?\s*$')
-        self.assertRegex(self.text, r'version:\s*"1\.0"')
+        skill_ver = re.search(r'version:\s*"([\d.]+)"', self.text).group(1)
+        ctf_py = (ROOT / "scripts" / "ctf.py").read_text(encoding="utf-8")
+        code_ver = re.search(r'^VERSION = "([\d.]+)"', ctf_py, re.M).group(1)
+        self.assertEqual(skill_ver, code_ver,
+                         "SKILL.md and ctf.py versions drifted")
 
     def test_no_removed_features(self):
         for word in ("fetch_ctf", "submit_flag", "TRAINING.md"):

@@ -24,7 +24,7 @@ if sys.platform == "win32":
 
 ROOT = Path(__file__).resolve().parent.parent
 PLAN = ROOT / "scripts" / "plan.py"
-VERSION = "1.0"
+VERSION = "1.1.0"
 FLAG_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9_]{1,24}\{[^}\n]{3,100}\}")
 GENERIC_FLAG_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{1,24}\{[^{}\r\n]+\}$")
 PLAN_DOC_RE = re.compile(r"<!-- plan: (\{.*?\}) -->", re.S)

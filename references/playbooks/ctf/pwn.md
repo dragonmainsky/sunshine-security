@@ -46,4 +46,4 @@ io.interactive()
 
 ## Lessons
 
-- `references/lessons/2026-stdio-quals.md` (TOCTOU multi-session, IP-pinned seccomp, kernel page-UAF, Windows chain)
+- [[references/lessons/2026-stdio-quals|references/lessons/2026-stdio-quals.md]] (TOCTOU multi-session, IP-pinned seccomp, kernel page-UAF, Windows chain)

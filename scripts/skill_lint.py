@@ -26,11 +26,12 @@ if sys.platform == "win32":
             pass
 
 ROOT = Path(__file__).resolve().parent.parent
-LIMITS = {"SKILL.md": 170}
-LIMITS_PLAYBOOK = 80
+LIMITS = {"SKILL.md": 175}
+LIMITS_PLAYBOOK = 85
 LIMITS_REFERENCE = 260
 
 PATH_RE = re.compile(r"\b(?:references|scripts|tools)/[A-Za-z0-9_./<>*\-]+")
+WIKILINK_RE = re.compile(r"\[\[([^\]\n]+)\]\]")
 FLAG_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9_]{1,24}\{[^}\n]{3,100}\}")
 PLACEHOLDER_RE = re.compile(r"^[.\s<>?xX*]+$")
 BULLET_RE = re.compile(r"^\s*[-*]\s+(.+)$")
@@ -53,10 +54,19 @@ def rel(p: Path):
         return str(p)
 
 
+def is_auto_lesson_file(p: Path) -> bool:
+    try:
+        return (p.relative_to(ROOT).as_posix()
+                .startswith("references/lessons/auto/"))
+    except ValueError:
+        return False
+
+
 def md_files():
     files = [ROOT / "SKILL.md"]
     files += sorted((ROOT / "references").rglob("*.md"))
-    return [f for f in files if f.exists()]
+    return [f for f in files
+            if f.exists() and not is_auto_lesson_file(f)]
 
 
 def check_frontmatter():
@@ -115,10 +125,30 @@ def _optional_runtime_tool(raw: str) -> bool:
     return False
 
 
+def _wikilink_path(inner: str) -> str:
+    """Extract the note path from the inside of [[target|alias]] / [[target\\|alias]]."""
+    target = inner.replace("\\|", "|").split("|", 1)[0].strip()
+    if not target or target.startswith("#"):
+        return ""
+    note = target.split("#", 1)[0].strip()
+    if note and not Path(note).suffix:
+        note += ".md"
+    return note
+
+
 def check_paths():
     for f in md_files():
         text = f.read_text(encoding="utf-8")
-        for m in PATH_RE.finditer(text):
+        for m in WIKILINK_RE.finditer(text):
+            target = _wikilink_path(m.group(1))
+            if not target:
+                continue
+            if any(t in target for t in ("<", "*", "YYYY", "NNN", "...", "xxx", "XXX")):
+                continue
+            if not (ROOT / target).exists():
+                err("%s: wikilink target missing -> %s" % (rel(f), target))
+        plain = WIKILINK_RE.sub("", text)
+        for m in PATH_RE.finditer(plain):
             raw = m.group(0).rstrip(".,);:`'\"")
             if any(t in raw for t in ("<", "*", "YYYY", "NNN", "...", "xxx", "XXX")):
                 continue
@@ -148,7 +178,11 @@ def check_flags():
 def check_dupes():
     seen = {}
     for f in md_files():
-        for line in f.read_text(encoding="utf-8").splitlines():
+        text = f.read_text(encoding="utf-8")
+        text = WIKILINK_RE.sub(
+            lambda m: _wikilink_path(m.group(1)) or m.group(0), text
+        )
+        for line in text.splitlines():
             m = BULLET_RE.match(line)
             if not m:
                 continue
@@ -201,6 +235,79 @@ def check_removed_features():
                 err("%s: contains a removed feature -> %s" % (rel(f), term))
 
 
+def _load_ctf():
+    scripts = str(ROOT / "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    import ctf
+    return ctf
+
+
+def _non_doc_ip(ctf, text):
+    scrubbed = text.replace("169.254.169.254", " ").replace("1.2.3.4", " ")
+    return ctf.non_loopback_ip(scrubbed)
+
+
+def check_privacy():
+    """Catch private data that must never reach a public repo."""
+    try:
+        ctf = _load_ctf()
+    except Exception as exc:
+        err("privacy check could not import ctf.py: %s" % exc)
+        return
+    # tests/ holds intentional fake secrets as fixtures
+    skip = {".git", ".obsidian", "__pycache__", "tests"}
+    exts = {".md", ".py", ".sh", ".ps1", ".json", ".txt", ".vbs"}
+    secret_checks = (
+        ("an email address", ctf.EMAIL_RE),
+        ("a private key", ctf.PRIVATE_KEY_RE),
+        ("a cloud key", ctf.AKIA_RE),
+        ("a JWT", ctf.JWT_RE),
+        ("a GitHub token", ctf.GH_TOKEN_RE),
+        ("an API token", ctf.SK_TOKEN_RE),
+        ("a Slack token", ctf.SLACK_TOKEN_RE),
+        ("a Google API key", ctf.GOOGLE_API_RE),
+        ("a Bearer token", ctf.BEARER_RE),
+    )
+    for f in sorted(ROOT.rglob("*")):
+        if not f.is_file() or f.suffix.lower() not in exts:
+            continue
+        if any(part in skip for part in f.parts):
+            continue
+        name = rel(f)
+        text = f.read_text(encoding="utf-8", errors="ignore")
+        for label, rx in secret_checks:
+            if rx.search(text):
+                err("%s: privacy scan found %s" % (name, label))
+        if _non_doc_ip(ctf, text):
+            err("%s: privacy scan found a non-loopback IP" % name)
+
+    auto_dir = ROOT / "references" / "lessons" / "auto"
+    if not auto_dir.exists():
+        return
+    for f in sorted(auto_dir.glob("*.md")):
+        name = rel(f)
+        for lineno, line in enumerate(
+                f.read_text(encoding="utf-8").splitlines(), 1):
+            s = line.strip()
+            if not s or s.startswith("#"):
+                continue
+            if not ctf.LESSON_LINE_RE.match(s):
+                err("%s:%d: malformed auto lesson line" % (name, lineno))
+                continue
+            problem = ctf.validate_lesson(s, strict=True)
+            if problem:
+                err("%s:%d: %s" % (name, lineno, problem))
+                continue
+            ev = re.search(r"\(evidence: ([^()]*)\)\s*$", s)
+            if not ev:
+                err("%s:%d: auto lesson needs a generic "
+                    "(evidence: ...) source" % (name, lineno))
+            elif not ctf.SAFE_SHIP_SOURCE_RE.match(ev.group(1).strip()):
+                err("%s:%d: auto lesson needs a generic "
+                    "(evidence: ...) source" % (name, lineno))
+
+
 def main():
     global warnings
     ap = argparse.ArgumentParser()
@@ -217,6 +324,7 @@ def main():
     check_scripts()
     check_installers()
     check_removed_features()
+    check_privacy()
 
     if a.strict and warnings:
         errors.extend(warnings)

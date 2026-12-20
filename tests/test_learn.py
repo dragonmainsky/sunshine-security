@@ -1,46 +1,49 @@
-import os
 import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
 
-from tests.helpers import ROOT, run
-
-CTF = ROOT / "scripts" / "ctf.py"
+from tests.helpers import copy_skill, run
 
 
 class LearnTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.base = Path(self.tmp.name)
-        self.notes = self.base / "notes"
-        self.env = {**os.environ, "CTF_NOTES_DIR": str(self.notes)}
+        # Learn writes into the skill tree, so run against a throwaway copy.
+        self.ctf = copy_skill(self.base / "skill")
+        self.skill = self.ctf.parent.parent
+        for p in (self.skill / "references" / "lessons" / "auto").glob("*.md"):
+            p.unlink()
         self.month = datetime.now().strftime("%Y-%m")
+        self.lessons = (self.skill / "references" / "lessons" / "auto"
+                        / (self.month + ".md"))
 
     def tearDown(self):
         self.tmp.cleanup()
 
     def learn(self, *args, **kwargs):
-        kwargs.setdefault("env", self.env)
-        return run(CTF, "learn", *args, **kwargs)
+        return run(self.ctf, "learn", *args, **kwargs)
 
     def test_rejects_flag(self):
-        r = self.learn("--text", "flag{secret}")
+        r = self.learn("--text", "flag{secret}", "--source", "web challenge")
         self.assertEqual(r.returncode, 2)
         self.assertIn("Do not record a flag", r.stdout + r.stderr)
+        self.assertFalse(self.lessons.exists())
 
     def test_rejects_password(self):
-        r = self.learn("--text", "password=hunter2")
+        r = self.learn("--text", "password=hunter2",
+                       "--source", "web challenge")
         self.assertEqual(r.returncode, 2)
         self.assertIn("password", r.stdout + r.stderr)
 
     def test_rejects_private_key_and_cloud_key(self):
         for text in ("-----BEGIN RSA PRIVATE KEY-----",
                      "AKIAABCDEFGHIJKLMNOP"):
-            r = self.learn("--text", text)
+            r = self.learn("--text", text, "--source", "web challenge")
             self.assertEqual(r.returncode, 2, text)
             self.assertIn("private key", r.stdout + r.stderr)
-        self.assertFalse((self.notes / (self.month + ".md")).exists())
+        self.assertFalse(self.lessons.exists())
 
     def test_rejects_real_ip_email_jwt_and_bare_password(self):
         cases = (
@@ -53,28 +56,47 @@ class LearnTests(unittest.TestCase):
             "password is hunter2",
         )
         for text in cases:
-            r = self.learn("--text", text)
+            r = self.learn("--text", text, "--source", "web challenge")
             self.assertEqual(r.returncode, 2, text)
-        self.assertFalse((self.notes / (self.month + ".md")).exists())
+        self.assertFalse(self.lessons.exists())
 
-    def test_allows_loopback_and_benign_prose(self):
-        for text in ("target is 127.0.0.1:8080 locally",
-                     "password policy was weak"):
-            r = self.learn("--text", text)
-            self.assertEqual(r.returncode, 0, text)
+    def test_requires_generic_source(self):
+        r = self.learn("--text", "loopback is fine")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("--source is required", r.stdout + r.stderr)
+        r = self.learn("--text", "loopback is fine",
+                       "--source", "ASEAN StarQuest")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("event/challenge name", r.stdout + r.stderr)
+
+    def test_allows_loopback(self):
+        r = self.learn("--text", "target is 127.0.0.1:8080 locally",
+                       "--source", "web challenge")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(self.lessons.exists())
 
     def test_appends_once_and_dedupes(self):
-        first = self.learn("--text", "Trigger -> Action (evidence: demo)")
+        first = self.learn("--text", "temp trigger -> temp action",
+                           "--source", "web challenge")
         self.assertEqual(first.returncode, 0, first.stderr)
-        second = self.learn("--text", "Trigger -> Action (evidence: demo)")
+        second = self.learn("--text", "temp trigger -> temp action",
+                            "--source", "web challenge")
         self.assertEqual(second.returncode, 0, second.stderr)
-        text = (self.notes / (self.month + ".md")).read_text(encoding="utf-8")
-        self.assertEqual(text.count("Trigger -> Action"), 1)
+        text = self.lessons.read_text(encoding="utf-8")
+        self.assertEqual(text.count("temp trigger -> temp action"), 1)
         self.assertIn("already recorded", second.stdout)
 
+    def test_appends_to_matching_playbook(self):
+        r = self.learn("--text", "temp trigger -> temp action",
+                       "--source", "crypto challenge")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        pb = self.skill / "references" / "playbooks" / "ctf" / "crypto.md"
+        self.assertIn("temp trigger -> temp action",
+                      pb.read_text(encoding="utf-8"))
+
     def test_list_and_search(self):
-        self.learn("--text", "alpha beta")
-        self.learn("--text", "gamma delta")
+        self.learn("--text", "alpha beta", "--source", "web challenge")
+        self.learn("--text", "gamma delta", "--source", "web challenge")
         r = self.learn("--list", "--search", "gamma")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("gamma delta", r.stdout)
@@ -84,13 +106,6 @@ class LearnTests(unittest.TestCase):
         r = self.learn("--text", "project lesson", "--project", cwd=self.base)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertTrue((self.base / "ctf-notes" / "lessons.md").exists())
-
-    def test_default_lessons_dir_uses_sunshine_home(self):
-        home = self.base / "home"
-        env = {**os.environ, "SUNSHINE_SECURITY_HOME": str(home)}
-        r = run(CTF, "learn", "--text", "migration probe", env=env)
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertTrue((home / "lessons").exists())
 
 
 if __name__ == "__main__":

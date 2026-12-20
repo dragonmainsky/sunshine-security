@@ -93,10 +93,14 @@ park is progress; a silent abandonment is lost state.
 
 ## 8. Capture the weirdness
 
-After a solve or park, propose zero to three genuinely new lessons in the form
-`Trigger -> Action (evidence: ...)`. Ask before saving. Redact flags,
-credentials, tokens, IPs, and PII. Do not paste the challenge’s text into a
-playbook; capture the reusable pattern.
+After a solve or park, save zero to three genuinely new lessons automatically
+in the form `Trigger -> Action (evidence: ...)`; no approval is needed.
+`ctf.py learn` validates first and saves directly to
+`references/lessons/auto/YYYY-MM.md`. Use a generic source (e.g. `web challenge`)
+and redact flags, credentials, tokens, IPs, URLs/hostnames, event/challenge names,
+folder paths, and PII; sensitive entries are rejected before any write. Do not
+paste the challenge’s text into a playbook; capture the reusable pattern.
+`--ship` is a deprecated alias; playbooks are never overwritten automatically.
 
 ## 9. Anti-patterns
 

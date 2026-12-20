@@ -1,6 +1,6 @@
 # Subagent Worker Template
 
-Spawn only when the conditions in `references/operating-loop.md` section 10 are met.
+Spawn only when the conditions in [[references/operating-loop|references/operating-loop.md]] section 10 are met.
 1 worker = 1 challenge or 1 hypothesis. A new worker has empty context -> include everything it needs in the prompt.
 
 ## Worker rules

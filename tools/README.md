@@ -2,6 +2,8 @@
 
 A folder for storing and managing external tools (binaries, scripts, dictionaries, analyzers) downloaded during CTF events.
 
+> See also: [[references/TOOLS|references/TOOLS.md]]
+
 ## Tool manager commands (`scripts/tool_manager.py`)
 
 ### 1. Check the OS and environment (OS awareness)

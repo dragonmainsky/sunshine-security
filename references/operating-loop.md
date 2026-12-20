@@ -130,13 +130,12 @@ Avoid one-liners with nested quotes on PowerShell — broken escaping is a fake 
 ## 10. Multi-agent
 
 Spawn only when: >=3 unsolved challenges in different categories, the user asks, or a single challenge is stuck and there are 2-3 genuinely competing hypotheses.
-1 worker = 1 challenge or 1 hypothesis. Template + contract: `references/worker-prompt.md`.
+1 worker = 1 challenge or 1 hypothesis. Template + contract: [[references/worker-prompt|references/worker-prompt.md]].
 Only the coordinator records flags and writes the writeup.
 
 ## 11. Lesson capture (after solve or park)
 
-1. Propose 0–3 genuinely **new** lessons in the form `Trigger -> Action (evidence: ...)`.
-2. **Always ask before saving** — no user approval = no save.
-3. User approves -> `ctf.py learn --text "Trigger -> Action" --source "<event/challenge>"`; project notes use `--project`.
-4. Never include a flag / password / token / private key / real IP / PII.
-5. Lessons stay in the library only; **never overwrite a playbook automatically**.
+1. Save 0–3 genuinely **new** lessons automatically (no approval needed): `Trigger -> Action (evidence: ...)`.
+2. `ctf.py learn --text "Trigger -> Action" --source "<category> challenge"`; project notes use `--project`.
+3. Use a generic lowercase source (e.g. `web challenge`) — never an event/challenge name, URL/hostname, or folder path; never include a flag / password / token / private key / real IP / PII.
+4. `ctf.py learn` validates before any write and saves directly to `references/lessons/auto/YYYY-MM.md`; `skill_lint.py` privacy-scans the repo. `--ship` is a deprecated alias; **never overwrite a playbook automatically**.

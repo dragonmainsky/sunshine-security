@@ -5,7 +5,7 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 
-from tests.helpers import ROOT, read_state, run
+from tests.helpers import ROOT, copy_skill, read_state, run
 
 CTF = ROOT / "scripts" / "ctf.py"
 PLAN = ROOT / "scripts" / "plan.py"
@@ -49,10 +49,13 @@ class E2ETests(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertTrue((chal / "WRITEUP.md").exists())
 
-            r = run(CTF, "learn", "--text",
-                    "sweep README first -> flag (evidence: demo)", env=env)
+            skill_ctf = copy_skill(tmp / "skill")
+            r = run(skill_ctf, "learn", "--text",
+                    "sweep README first -> flag", "--source", "misc challenge")
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertTrue((tmp / "notes" / (month + ".md")).exists())
+            self.assertTrue(
+                (tmp / "skill" / "references" / "lessons" / "auto"
+                 / (month + ".md")).exists())
 
             r = run(CTF, "doctor", cwd=tmp, env=env)
             self.assertEqual(r.returncode, 0, r.stdout)

@@ -2,7 +2,7 @@
 
 > Principle: stuck on something -> open that section -> run the checklist; do not guess blindly.
 > `★` = must have before the event / not having it puts you at a disadvantage.
-> Lessons/real cases are not in this file — see `references/lessons/` and the category playbook.
+> Lessons/real cases are not in this file — see [[references/lessons/README|references/lessons/README.md]] and the category playbook.
 
 **Index:** [0 Base](#0-base--general) · [1 Web](#1-web-exploitation) · [2 Reverse](#2-reverse-engineering) · [3 Crypto](#3-cryptography) · [4 Forensics](#4-forensics) · [5 Pwn](#5-binary-exploitation--pwn) · [6 Misc](#6-misc--osint) · [7 Mobile](#7-mobile--apk) · [Install](#one-shot-install-kaliubuntu) · [Bookmarks](#bookmarks-no-install)
 

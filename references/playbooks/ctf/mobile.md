@@ -40,4 +40,15 @@ frida -U -f pkg -l hook.js --no-pause
 
 ## Lessons
 
-- `references/lessons/2026-stdio-quals.md` (Flutter APK, pity model, save seal, git history)
+- [[references/lessons/2026-stdio-quals|references/lessons/2026-stdio-quals.md]] (Flutter APK, pity model, save seal, git history)
+
+## Auto Lessons
+
+- assets/*.enc whose first 16 bytes are ASCII -> try them as a hardcoded IV and AES-CBC decrypt the remainder with the key derived in the dex
+- A deep-link handler comparing query parameters -> recover scheme/host/path/param checks from the disassembly to reconstruct the exact trigger URI
+- Native JNI check with no visible strings -> disassemble the small x86_64 variant and dump per-round state under gdb instead of guessing the algorithm
+- Fake JNIEnv call crashes even with a valid function table -> use the C++ convention: *env is the table, pass a pointer to it
+- Recovered preimage looks implausible (non-printable, invalid UTF-8) -> validate the reimplementation against the real code; a self-consistent inverse can still be wrong
+- Hand-decoding Dalvik with a remembered opcode table -> verify the /2addr block (0xb0-0xcf is 12x, one code unit) before concluding bytecode is malformed
+- Native JNI loader doing ChaCha20 -> emulate the exact register-level loop instead of trusting the apparent intent
+- A token-gated AES step -> test candidate tokens against the real ciphertext (PKCS5 validity + known plaintext prefix) rather than trusting the token-check logic alone

@@ -12,6 +12,7 @@ venv/
 # CTF artifacts (never commit fetched challenges, flags, private writeups)
 challenges/
 writeups/private/
+ctf-notes/
 *.flag
 
 # Tool manager runtime state
@@ -24,6 +25,7 @@ config.json
 # Editors / OS
 .vscode/
 .idea/
+.obsidian/
 .DS_Store
 Thumbs.db
 desktop.ini

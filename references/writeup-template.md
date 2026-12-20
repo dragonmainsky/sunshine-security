@@ -71,12 +71,12 @@ Final command + flag value (may be blurred if the event is still running)
 
 ## After writing (mandatory)
 
-Extract new lessons (if any) following the schema in `references/lessons/README.md`, then **ask before saving**:
+Extract new lessons (if any) following the schema in [[references/lessons/README|references/lessons/README.md]], then save them automatically (no approval needed):
 
 ```bash
-python ${SKILL_DIR}/scripts/ctf.py learn --text "Trigger -> Action (evidence: event/challenge)"
+python ${SKILL_DIR}/scripts/ctf.py learn --text "Trigger -> Action" --source "web challenge"
 ```
 
-- Store in the private library `~/.sunshine-security/lessons/YYYY-MM.md` (or `--project` for `./ctf-notes/lessons.md`)
-- Never include a real flag / credentials / real IPs / PII
-- Never overwrite a playbook automatically
+- Saved directly to `references/lessons/auto/YYYY-MM.md` after validation; `--project` writes `./ctf-notes/lessons.md` only
+- Use a generic source; never include a real flag / credentials / URL / hostname / real IP / PII — sensitive entries are rejected before writing
+- `--ship` is a deprecated alias; playbooks are never overwritten automatically

@@ -55,5 +55,12 @@ hashid '<hash>'   # or hash-identifier
 
 ## Lessons
 
-- `references/lessons/2026-cspp.md` (Caesar/ROT13/Atbash/Vigenère/binary/zero-width — consolidated)
-- `references/lessons/2026-stdio-quals.md` (adaptive ECB, Dual_EC, codec chain, lore-as-key)
+- [[references/lessons/2026-cspp|references/lessons/2026-cspp.md]] (Caesar/ROT13/Atbash/Vigenère/binary/zero-width — consolidated)
+- [[references/lessons/2026-stdio-quals|references/lessons/2026-stdio-quals.md]] (adaptive ECB, Dual_EC, codec chain, lore-as-key)
+
+## Auto Lessons
+
+- AES-GCM token forgery -> fixed nonce lets you XOR known plaintext with ciphertext to recover the CTR keystream and forge a JSON role; if the verifier ignores the authentication tag boolean, reuse the tag and match the cookie's octal-escaped semicolon format
+- Known-plaintext XOR on an LCG keystream cipher -> XOR plaintext with ciphertext to recover consecutive 64-bit state outputs (respect little-endian), solve a and c mod 2^64 from state differences, then continue the LCG to decrypt later/emergency packets and verify with printable JSON (evidence: crypto challenge)
+- AES-GCM nonce reuse across two captured tickets -> XOR the ciphertexts to confirm the same keystream (ct1^ct2 == pt1^pt2), solve the GHASH difference polynomial in GF(2^128) for candidate H roots (equal lengths cancel the length block), recover S=T1^GHASH_H(C1), then forge ciphertext+tag for a chosen command under the reused nonce (evidence: crypto challenge)
+- LWE public key whose secret coefficients have a known bias plus tiny ternary noise -> strip the bias from b to get b'=A*s'+e, run LLL and Babai CVP on the q-ary lattice A*Z^n + q*Z^m to recover the short secret, verify the error bound, then decapsulate to get the shared secret and decrypt the payload (evidence: crypto challenge)

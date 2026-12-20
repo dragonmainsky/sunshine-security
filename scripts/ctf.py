@@ -13,6 +13,7 @@ import tempfile
 import zipfile
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 if sys.platform == "win32":
     for stream in (sys.stdout, sys.stderr):
@@ -43,7 +44,33 @@ IPV6_RE = re.compile(
     r"(?i)(?<![0-9a-f:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?![0-9a-f:])")
 PRIVATE_KEY_RE = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
 AKIA_RE = re.compile(r"\bAKIA[0-9A-Z]{16}\b")
+GH_TOKEN_RE = re.compile(
+    r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b")
+SK_TOKEN_RE = re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b")
+SLACK_TOKEN_RE = re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}\b")
+GOOGLE_API_RE = re.compile(r"\bAIza[0-9A-Za-z_-]{30,}\b")
+BEARER_RE = re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{16,}")
+URL_RE = re.compile(r"https?://[^\s\"'`<>)]+", re.I)
+DOMAIN_RE = re.compile(
+    r"(?i)\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
+    r"(?:com|net|org|io|dev|app|xyz|info|biz|co|th|cloud|site|online|"
+    r"me|ai|edu|gov|mil|int|local|internal)\b")
+USERPATH_RE = re.compile(
+    r"(?:[A-Za-z]:\\Users\\[^\\\s]+|/home/[^/\s]+|/Users/[^/\s]+)")
+SAFE_SHIP_SOURCE_RE = re.compile(r"^[a-z]+(?: [a-z]+){0,3}$")
 LESSON_LINE_RE = re.compile(r"^- \d{4}-\d{2}-\d{2} \| (.*)$")
+PLAYBOOK_CATS = ("web", "reverse", "crypto", "forensics", "pwn", "misc", "mobile")
+PLAYBOOK_AUTO_HEADING = "## Auto Lessons"
+PLAYBOOK_MAX_AUTO = 8
+PLAYBOOK_MAX_LINES = 80
+ALLOWED_URL_HOSTS = {
+    "localhost", "127.0.0.1", "::1", "target", "host", "169.254.169.254",
+    "example.com", "example.org", "example.net",
+}
+ALLOWED_DOMAINS = {"example.com", "example.org", "example.net"}
+PLACEHOLDER_USERS = {
+    "user", "username", "you", "<user>", "$user", "%username%",
+}
 MENU_ITEMS = [
     "1) CTF: next challenge",
     "2) CTF: queue / start challenge",
@@ -413,7 +440,16 @@ def notes_dir():
 def lesson_file(project=False):
     if project:
         return Path.cwd() / "ctf-notes" / "lessons.md"
-    return notes_dir() / (datetime.now().strftime("%Y-%m") + ".md")
+    return repo_lessons_file()
+
+
+def repo_lessons_file():
+    return ROOT / "references" / "lessons" / "auto" / (
+        datetime.now().strftime("%Y-%m") + ".md")
+
+
+def repo_lessons_files():
+    return sorted((ROOT / "references" / "lessons" / "auto").glob("*.md"))
 
 
 def normalize_lesson(text):
@@ -444,7 +480,53 @@ def non_loopback_ip(text):
     return None
 
 
-def validate_lesson(text):
+def _allowed_host(host):
+    if not host:
+        return True
+    host = host.lower().strip("[]")
+    if any(ch in host for ch in "<>{}$"):
+        return True
+    if host in ALLOWED_URL_HOSTS:
+        return True
+    return any(host.endswith("." + d) for d in ALLOWED_DOMAINS)
+
+
+def _bad_url(text):
+    for m in URL_RE.finditer(text):
+        raw = m.group(0)
+        try:
+            parsed = urlsplit(raw)
+            host = parsed.hostname
+        except ValueError:
+            return raw
+        if not _allowed_host(host):
+            return raw
+        if parsed.netloc and any(ch in parsed.netloc for ch in "<>{}$"):
+            continue
+    return None
+
+
+def _bad_domain(text):
+    for m in DOMAIN_RE.finditer(text):
+        dom = m.group(0).lower().strip(".")
+        if dom in ALLOWED_DOMAINS:
+            continue
+        if any(dom.endswith("." + d) for d in ALLOWED_DOMAINS):
+            continue
+        return m.group(0)
+    return None
+
+
+def _bad_userpath(text):
+    for m in USERPATH_RE.finditer(text):
+        user = re.split(r"[\\/]", m.group(0))[-1].lower()
+        if user in PLACEHOLDER_USERS:
+            continue
+        return m.group(0)
+    return None
+
+
+def validate_lesson(text, strict=False):
     if FLAG_ANY_RE.search(text):
         return "Do not record a flag"
     if PRIVATE_KEY_RE.search(text) or AKIA_RE.search(text):
@@ -457,17 +539,109 @@ def validate_lesson(text):
         return "Do not record a token"
     if SECRET_RE.search(text) or SECRET_BARE_RE.search(text):
         return "Do not record a password/token/secret"
+    if (GH_TOKEN_RE.search(text) or SK_TOKEN_RE.search(text)
+            or SLACK_TOKEN_RE.search(text) or GOOGLE_API_RE.search(text)
+            or BEARER_RE.search(text)):
+        return "Do not record a token"
+    if _bad_url(text):
+        return "Do not record a URL/hostname"
+    if _bad_domain(text):
+        return "Do not record a domain"
+    if _bad_userpath(text):
+        return "Do not record a user folder path"
     return None
+
+
+def playbook_path(cat):
+    return ROOT / "references" / "playbooks" / "ctf" / ("%s.md" % cat)
+
+
+def infer_playbook_cat(source):
+    source = source or ""
+    matches = []
+    for cat in PLAYBOOK_CATS:
+        m = re.search(r"(?i)\b%s\b" % re.escape(cat), source)
+        if m:
+            matches.append((m.start(), cat))
+    return min(matches)[1] if matches else None
+
+
+def _playbook_auto_span(lines):
+    heading = None
+    for i, line in enumerate(lines):
+        if line.strip() == PLAYBOOK_AUTO_HEADING:
+            heading = i
+            break
+    if heading is None:
+        return None
+    end = heading + 1
+    while end < len(lines) and not lines[end].startswith("## "):
+        end += 1
+    return heading, end
+
+
+def _playbook_bullets(lines):
+    span = _playbook_auto_span(lines)
+    if span is None:
+        return []
+    start, end = span
+    return [line for line in lines[start + 1:end] if line.startswith("- ")]
+
+
+def append_playbook_lesson(cat, text):
+    path = playbook_path(cat)
+    if not path.exists():
+        return "missing", path
+    existing = path.read_text(encoding="utf-8")
+    lines = existing.splitlines()
+    key = normalize_lesson(text)
+    for line in _playbook_bullets(lines):
+        if normalize_lesson(line[2:].strip()) == key:
+            return "duplicate", path
+    entry = "- %s" % text
+    span = _playbook_auto_span(lines)
+    if span is None:
+        if lines and lines[-1].strip():
+            lines.append("")
+        lines.extend([PLAYBOOK_AUTO_HEADING, "", entry])
+    else:
+        start, end = span
+        insert_at = end
+        while insert_at > start and not lines[insert_at - 1].strip():
+            insert_at -= 1
+        lines.insert(insert_at, entry)
+    while True:
+        span = _playbook_auto_span(lines)
+        if span is None:
+            break
+        start, end = span
+        idx = [i for i in range(start + 1, end) if lines[i].startswith("- ")]
+        if len(idx) <= PLAYBOOK_MAX_AUTO and len(lines) <= PLAYBOOK_MAX_LINES:
+            break
+        if not idx:
+            break
+        del lines[idx[0]]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return "saved", path
 
 
 def cmd_learn(a):
     project = bool(getattr(a, "project", False))
     if getattr(a, "list", False) or getattr(a, "search", None):
-        p = lesson_file(project)
-        if not p.exists():
-            print("[i] no lessons yet: %s" % p)
-            return 0
-        lines = p.read_text(encoding="utf-8").splitlines()
+        if project:
+            p = lesson_file(True)
+            if not p.exists():
+                print("[i] no lessons yet: %s" % p)
+                return 0
+            lines = p.read_text(encoding="utf-8").splitlines()
+        else:
+            files = repo_lessons_files()
+            if not files:
+                print("[i] no lessons yet: %s" % repo_lessons_file().parent)
+                return 0
+            lines = []
+            for f in files:
+                lines.extend(f.read_text(encoding="utf-8").splitlines())
         if getattr(a, "search", None):
             needle = a.search.casefold()
             lines = [ln for ln in lines if needle in ln.casefold()]
@@ -480,28 +654,63 @@ def cmd_learn(a):
         print("[!] --text or --list/--search is required", file=sys.stderr)
         return 2
     source = re.sub(r"\s+", " ", getattr(a, "source", "") or "").strip()
-    err = validate_lesson(text + (" " + source if source else ""))
+
+    if not project:
+        if not source:
+            print("[!] --source is required for auto-learn "
+                  "(use a generic label like 'web challenge')")
+            return 2
+        if not SAFE_SHIP_SOURCE_RE.match(source):
+            print("[!] Do not use an event/challenge name in --source "
+                  "(use a generic label like 'web challenge')")
+            return 2
+        err = validate_lesson(text + " " + source, strict=True)
+    else:
+        err = validate_lesson(text + (" " + source if source else ""),
+                              strict=False)
     if err:
         print("[!] %s" % err)
         return 2
+
+    cat = None
+    if not project:
+        cat = getattr(a, "cat", None) or infer_playbook_cat(source)
+        if not cat:
+            print("[!] cannot infer playbook category from --source; "
+                  "pass --cat <%s>" % "|".join(PLAYBOOK_CATS),
+                  file=sys.stderr)
+            return 2
+        if not playbook_path(cat).exists():
+            print("[!] playbook not found: %s" % playbook_path(cat),
+                  file=sys.stderr)
+            return 2
 
     p = lesson_file(project)
     p.parent.mkdir(parents=True, exist_ok=True)
     existing = p.read_text(encoding="utf-8") if p.exists() else ""
     if normalize_lesson(text) in lesson_keys(existing):
         print("[i] already recorded: %s" % p)
-        return 0
+    else:
+        entry = "- %s | %s" % (datetime.now().strftime("%Y-%m-%d"), text)
+        if source:
+            entry += " (evidence: %s)" % source
+        if not existing:
+            existing = ("# Lessons — project\n\n" if project
+                        else "# Lessons — %s (auto-shipped)\n\n"
+                        % datetime.now().strftime("%Y-%m"))
+        if not existing.endswith("\n"):
+            existing += "\n"
+        p.write_text(existing + entry + "\n", encoding="utf-8")
+        print("[ok] lesson saved: %s" % p)
 
-    entry = "- %s | %s" % (datetime.now().strftime("%Y-%m-%d"), text)
-    if source:
-        entry += " (evidence: %s)" % source
-    if not existing:
-        existing = ("# Lessons — project\n\n" if project
-                    else "# Lessons — %s\n\n" % datetime.now().strftime("%Y-%m"))
-    if not existing.endswith("\n"):
-        existing += "\n"
-    p.write_text(existing + entry + "\n", encoding="utf-8")
-    print("[ok] lesson saved: %s" % p)
+    if not project:
+        status, pb = append_playbook_lesson(cat, text)
+        if status == "saved":
+            print("[ok] playbook saved: %s" % pb)
+        elif status == "duplicate":
+            print("[i] already in playbook: %s" % pb)
+        else:
+            print("[!] playbook not saved: %s" % pb)
     return 0
 
 
@@ -538,9 +747,9 @@ def doctor_checks(root, notes_dir):
         nd.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=nd, prefix=".write-", delete=True):
             pass
-        add("ok", "notes dir", str(nd))
+        add("ok", "auto lessons dir", str(nd))
     except OSError as e:
-        add("fail", "notes dir", str(e))
+        add("fail", "auto lessons dir", str(e))
 
     try:
         with tempfile.NamedTemporaryFile(dir=Path.cwd(), prefix=".ctf-write-",
@@ -586,7 +795,7 @@ def doctor_checks(root, notes_dir):
 
 
 def cmd_doctor(a):
-    checks = doctor_checks(ROOT, notes_dir())
+    checks = doctor_checks(ROOT, ROOT / "references" / "lessons" / "auto")
     labels = {"ok": "[ok]", "warn": "[warn]", "fail": "[FAIL]"}
     for level, name, detail in checks:
         print("%-7s %-32s %s" % (labels.get(level, level), name, detail))
@@ -769,10 +978,19 @@ def main(argv=None):
     p.add_argument("--challenge", required=True)
     p.set_defaults(fn=cmd_writeup)
 
-    p = sub.add_parser("learn", help="record a lesson (ask the user first)")
+    p = sub.add_parser("learn",
+                       help="record a strictly sanitized lesson in "
+                            "references/lessons/auto/ and the matching playbook")
     p.add_argument("--text")
-    p.add_argument("--source")
-    p.add_argument("--project", action="store_true")
+    p.add_argument("--source",
+                   help="generic source label (required unless --project)")
+    p.add_argument("--cat", choices=PLAYBOOK_CATS,
+                   help="playbook category (inferred from --source if omitted)")
+    p.add_argument("--project", action="store_true",
+                   help="write to ./ctf-notes/lessons.md instead of the skill")
+    p.add_argument("--ship", action="store_true",
+                   help="deprecated compatibility alias; default learn "
+                        "already writes auto lessons and matching playbook")
     p.add_argument("--list", action="store_true")
     p.add_argument("--search")
     p.set_defaults(fn=cmd_learn)

@@ -201,6 +201,7 @@ fi
 
 for target in "${TARGETS[@]}"; do
     installed="$target/$SKILL_NAME"
+    backup=""
     if [ -e "$target/ctf-skill-by-sunshine" ]; then
         if [ "$KEEP_LEGACY" = 1 ]; then
             log "legacy ctf-skill-by-sunshine kept (--keep-legacy): $target/ctf-skill-by-sunshine"
@@ -213,6 +214,9 @@ for target in "${TARGETS[@]}"; do
         log "DRY: create $target"
         if [ -e "$installed" ]; then
             log "DRY: backup $installed -> $BACKUP_ROOT"
+        fi
+        if [ -d "$installed/references/lessons/auto" ]; then
+            log "DRY: preserve references/lessons/auto"
         fi
         log "DRY: install $installed"
         continue
@@ -234,6 +238,16 @@ for target in "${TARGETS[@]}"; do
 
     log "installing $installed"
     copy_tree "$SOURCE_DIR" "$installed"
+    if [ -n "$backup" ] && [ -d "$backup/references/lessons/auto" ]; then
+        merge_script="$installed/scripts/merge_auto_lessons.py"
+        if [ -f "$merge_script" ] && "$PY" "$merge_script" \
+            "$backup/references/lessons/auto" \
+            "$installed/references/lessons/auto"; then
+            log "auto lessons preserved from previous install"
+        else
+            log "auto lessons merge failed (backup kept at $backup)"
+        fi
+    fi
 
     for rel in "${OBSOLETE[@]}"; do
         if [ -e "$installed/$rel" ]; then

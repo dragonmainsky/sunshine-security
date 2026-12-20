@@ -68,10 +68,13 @@ class DocsTests(unittest.TestCase):
     def test_security_readme_links_resolve(self):
         readme = ROOT / "references" / "playbooks" / "security" / "README.md"
         text = readme.read_text(encoding="utf-8")
-        links = re.findall(r"\]\((\.\.?/[^)#]+)\)", text)
+        links = re.findall(r"\[\[([^\]|\n]+)(?:\|[^\]\n]*)?\]\]", text)
         self.assertTrue(links)
         for link in links:
-            self.assertTrue((readme.parent / link).resolve().exists(), link)
+            target = ROOT / link
+            if not target.exists() and not target.suffix:
+                target = target.with_suffix(".md")
+            self.assertTrue(target.exists(), link)
 
     def test_natural_language_trigger(self):
         self.assertIn("solve this CTF", self.text)
@@ -98,7 +101,8 @@ class DocsTests(unittest.TestCase):
         text = (ROOT / "references" / "operating-loop.md").read_text(
             encoding="utf-8")
         self.assertIn("ctf.py learn", text)
-        self.assertIn("ask before saving", text)
+        self.assertIn("automatically", text)
+        self.assertIn("references/lessons/auto/", text)
 
     def test_operating_loop_line_limit(self):
         text = (ROOT / "references" / "operating-loop.md").read_text(

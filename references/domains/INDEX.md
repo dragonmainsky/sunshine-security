@@ -25,9 +25,9 @@ written yet.
 
 1. Pick the closest domain. If two fit, pick the one that owns the *hard part*.
 2. Read only that domain's playbook; pivot only when the challenge changes shape.
-3. If no domain fits, use `references/weird-case.md`.
-4. If the case is still novel, search the private reference and then propose a
-   lesson — ask the user before saving it.
+3. If no domain fits, use [[references/weird-case|references/weird-case.md]].
+4. If the case is still novel, search the private reference and then save a
+   lesson automatically — `ctf.py learn` (no approval needed).
 
 ## Planned deep dives
 

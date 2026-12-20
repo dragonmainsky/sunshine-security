@@ -36,5 +36,9 @@ python -c "import unicodedata,sys;print([hex(ord(c)) for c in open('f',encoding=
 
 ## Lessons
 
-- `references/lessons/2026-cspp.md` (binary, acrostic, zero-width, matryoshka, codec)
-- `references/lessons/2026-stdio-quals.md` (codec chain, lore-as-key, session gate, audio)
+- [[references/lessons/2026-cspp|references/lessons/2026-cspp.md]] (binary, acrostic, zero-width, matryoshka, codec)
+- [[references/lessons/2026-stdio-quals|references/lessons/2026-stdio-quals.md]] (codec chain, lore-as-key, session gate, audio)
+
+## Auto Lessons
+
+- Table of hex bytes next to row indices -> decode each byte as ASCII and keep only even-popcount indices (evil numbers) to reveal the hidden message

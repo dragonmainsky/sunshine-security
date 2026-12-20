@@ -173,6 +173,7 @@ try {
     Write-Step "source: $sourceDir"
     foreach ($target in $targets) {
         $installed = Join-Path $target $SkillName
+        $backup = $null
         $legacy = Join-Path $target "ctf-skill-by-sunshine"
         if (Test-Path -LiteralPath $legacy) {
             if (-not $KeepLegacy) {
@@ -184,6 +185,9 @@ try {
             Write-Step "DRY: create $target"
             if (Test-Path -LiteralPath $installed) {
                 Write-Step "DRY: backup $installed -> $BackupRoot"
+            }
+            if (Test-Path -LiteralPath (Join-Path $installed "references\lessons\auto")) {
+                Write-Step "DRY: preserve references\lessons\auto"
             }
             Write-Step "DRY: install $installed"
             continue
@@ -206,6 +210,23 @@ try {
         Write-Step "installing $installed"
         Copy-SkillTree $sourceDir $installed
         Remove-Obsolete $installed
+        if ($backup) {
+            $oldAuto = Join-Path $backup "references\lessons\auto"
+            if (Test-Path -LiteralPath $oldAuto) {
+                $mergeScript = Join-Path $installed "scripts\merge_auto_lessons.py"
+                if (Test-Path -LiteralPath $mergeScript) {
+                    Invoke-Python -ArgList @($mergeScript, $oldAuto,
+                        (Join-Path $installed "references\lessons\auto"))
+                    if ($LASTEXITCODE -eq 0) {
+                        Write-Step "auto lessons preserved from previous install"
+                    } else {
+                        Write-Step "auto lessons merge failed (backup kept at $backup)"
+                    }
+                } else {
+                    Write-Step "auto lessons merge skipped: helper missing (backup kept at $backup)"
+                }
+            }
+        }
 
         if (-not $NoRequests) {
             if (Test-Requests) {

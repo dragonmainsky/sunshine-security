@@ -4,7 +4,9 @@
 ![python](https://img.shields.io/badge/python-3.10%2B-3776AB)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
-A one-door cybersecurity skill: the original CTF mode + a Security Library, file-based planning, budget control against loops, English-first writeups, ask-first lessons, and an optional local private reference.
+A one-door cybersecurity skill: the original CTF mode + a Security Library, file-based planning, budget control against loops, English-first writeups, auto-learned lessons (validated and saved directly in the skill), and an optional local private reference.
+
+> See also: [[SKILL|SKILL.md]]
 
 ## What this skill does
 
@@ -13,7 +15,7 @@ A one-door cybersecurity skill: the original CTF mode + a Security Library, file
 - **7 playbooks**: Web, Reverse, Crypto, Forensics, Pwn, Misc, Mobile — read only the category you need.
 - **Real web work**: use curl / a browser / an exploit script against the target URL.
 - **English-first writeups**: a required structure written from real evidence, not memory. Thai is available when the user explicitly asks for it.
-- **Ask-first lessons**: propose 0–3 lessons after solving, then wait for approval before saving.
+- **Auto-learned lessons**: 0–3 genuinely new lessons are saved automatically after solving/parking directly into the skill's auto-lessons file after strict validation; sensitive content is rejected.
 
 ## What it does not do
 
@@ -44,6 +46,8 @@ The installer will:
 4. Remove obsolete old files.
 5. Ask before installing `requests` (skippable).
 6. Run `ctf.py doctor` and report readiness.
+
+On updates, auto-learned lessons in `references/lessons/auto/` are merged into the new install; the previous skill remains backed up under `~/.sunshine-security/backups/`.
 
 ### Manual install / choose a folder
 
@@ -144,16 +148,19 @@ python <skill-dir>/scripts/ctf.py library status
 
 | Location | When to use |
 |---|---|
-| `references/lessons/` | Examples shipped with the skill (read-only) |
-| `~/.sunshine-security/lessons/YYYY-MM.md` | Private library (default; survives updates) |
+| [[references/lessons/README\|references/lessons/README.md]] | Schema + examples shipped with the skill (read-only) |
+| `references/lessons/auto/YYYY-MM.md` | Auto-learned lessons, validated and saved directly by `ctf.py learn` |
 | `./ctf-notes/lessons.md` | Project notes (`--project`) |
 
-- The skill **proposes** new lessons after a solve/park and **asks before saving every time**.
-- `ctf.py learn` rejects flags, passwords/tokens/secrets, private/cloud keys, email addresses, and non-loopback IPs.
+- New lessons are saved **automatically** directly into `references/lessons/auto/YYYY-MM.md` after a solve/park (no approval prompt); duplicates are skipped.
+- `ctf.py learn` validates content and a generic lowercase `--source` (e.g. `web challenge`) **before** writing; missing/event-specific sources and sensitive content are rejected.
+- It rejects flags, passwords/tokens/secrets, private/cloud keys, email addresses, non-loopback IPs, URLs/hostnames, domains, and user folder paths.
+- `--project` writes only to `./ctf-notes/lessons.md`; `--ship` is a deprecated alias. `skill_lint.py` privacy-scans the repo.
 - Lessons never overwrite playbooks automatically.
 
 ```bash
-python <skill-dir>/scripts/ctf.py learn --text "Trigger -> Action" --source "event/challenge"
+python <skill-dir>/scripts/ctf.py learn --text "Trigger -> Action" --source "web challenge"
+python <skill-dir>/scripts/ctf.py learn --project --text "Trigger -> Action"
 python <skill-dir>/scripts/ctf.py learn --list --search "web"
 ```
 

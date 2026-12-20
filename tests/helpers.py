@@ -1,11 +1,21 @@
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE_RE = re.compile(r"<!-- state: (\[.*?\]) -->", re.S)
+
+
+def copy_skill(dst: Path) -> Path:
+    """Copy the skill tree (minus VCS/runtime dirs) and return its ctf.py."""
+    shutil.copytree(
+        ROOT, dst,
+        ignore=shutil.ignore_patterns(
+            ".git", ".superpowers", ".obsidian", "__pycache__"))
+    return dst / "scripts" / "ctf.py"
 
 
 def run(script: Path, *args: str, cwd: Path | None = None,

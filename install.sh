@@ -88,11 +88,14 @@ unzip_to() {
 }
 
 check_source() {
-    local dir="$1"
+    local dir="$1" skill_ver ctf_ver
     [ -f "$dir/SKILL.md" ] || die "source has no SKILL.md: $dir"
-    [ -f "$dir/scripts/ctf.py" ] || die "source is not v1.0 (scripts/ctf.py missing): $dir"
-    awk '{ sub(/\r$/, "") } $0 == "VERSION = \"1.0\"" { found = 1 } END { exit(found ? 0 : 1) }' \
-        "$dir/scripts/ctf.py" || die "source is not v1.0 (unexpected version): $dir"
+    [ -f "$dir/scripts/ctf.py" ] || die "source is missing scripts/ctf.py: $dir"
+    skill_ver="$("$PY" -c 'import re,sys; text=open(sys.argv[1], encoding="utf-8").read(); m=re.search(r"(?m)^\s*version:\s*\"?(\d+\.\d+\.\d+)\"?\s*$", text); print(m.group(1) if m else "")' "$dir/SKILL.md")"
+    ctf_ver="$("$PY" -c 'import re,sys; text=open(sys.argv[1], encoding="utf-8").read(); m=re.search(r"(?m)^VERSION = \"(\d+\.\d+\.\d+)\"\s*$", text); print(m.group(1) if m else "")' "$dir/scripts/ctf.py")"
+    [ -n "$skill_ver" ] || die "source SKILL.md has no semver version: $dir"
+    [ -n "$ctf_ver" ] || die "source scripts/ctf.py has no semver VERSION: $dir"
+    [ "$skill_ver" = "$ctf_ver" ] || die "source version mismatch (SKILL.md $skill_ver vs ctf.py $ctf_ver): $dir"
 }
 
 resolve_source() {
@@ -138,6 +141,7 @@ copy_tree() {
     done
     find "$dst" -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
     find "$dst" -type f -name '*.pyc' -delete 2>/dev/null || true
+    rm -rf "$dst/rust/sunshine-tool/target" "$dst/templates/rust-solver/target"
 }
 
 while [ $# -gt 0 ]; do

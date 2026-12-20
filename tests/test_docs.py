@@ -122,7 +122,7 @@ class DocsTests(unittest.TestCase):
             dst = Path(tmpdir) / "skill"
             shutil.copytree(
                 ROOT, dst,
-                ignore=shutil.ignore_patterns(".git", ".superpowers", "__pycache__"))
+                ignore=shutil.ignore_patterns(".git", ".superpowers", "__pycache__", "target"))
             for name in ("strings.py", "factordb.py", "jwt_tool.py",
                          "stegsolve.jar", "rockyou-10k.txt"):
                 p = dst / "tools" / name

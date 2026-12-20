@@ -6,7 +6,7 @@ compatibility: claude, claude-code, chatgpt, codex, opencode
 metadata:
   author: sunshine
   language: en
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Sunshine Security v1
@@ -115,7 +115,7 @@ python ${SKILL_DIR}/scripts/ctf.py library open "topic"
 | [[references/writeup-template\|references/writeup-template.md]] | The flag is found, or the user asks for a writeup |
 | [[references/worker-prompt\|references/worker-prompt.md]] | Spawning a subagent |
 | [[references/lessons/README\|references/lessons/README.md]] | Lesson schema |
-| [[references/TOOLS\|references/TOOLS.md]] | List of ~140 tools |
+| [[references/TOOLS\|references/TOOLS.md]] · [[references/rust\|references/rust.md]] | List of ~140 tools; optional Rust helper + solver guide |
 | `scripts/ctf.py` | Single entry point: menu/start/board/next/flag/status/writeup/learn/doctor |
 | `scripts/plan.py` | PLAN/STATE/budget engine (use through ctf.py first) |
 | [[tools/README\|tools/README.md]] | Using tool_manager.py / storing external tools |
@@ -143,7 +143,7 @@ python ${SKILL_DIR}/scripts/tool_manager.py list
 ```
 
 Not enough tools -> download into `tools/` or write your own solver. Never conclude that something is impossible just because a tool is missing.
-Optional browser helper: `scripts/browser_auto.py` (Playwright) for JS-heavy web targets.
+Optional helpers: `scripts/browser_auto.py` (Playwright) for JS-heavy web targets; `rust/sunshine-tool` (strings/entropy/hexdump) + `templates/rust-solver/` for native work — [[references/rust|references/rust.md]].
 Install/update: see [[README|README.md]] (install.ps1 / install.sh).
 
 ## Final checklist (before every reply)

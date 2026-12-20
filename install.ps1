@@ -41,15 +41,28 @@ function New-TempDir {
 }
 
 function Assert-SkillSource([string]$Dir) {
-    if (-not (Test-Path -LiteralPath (Join-Path $Dir "SKILL.md"))) {
+    $skill = Join-Path $Dir "SKILL.md"
+    if (-not (Test-Path -LiteralPath $skill)) {
         throw "source has no SKILL.md: $Dir"
     }
     $ctf = Join-Path $Dir "scripts\ctf.py"
     if (-not (Test-Path -LiteralPath $ctf)) {
-        throw "source is not v1.0 (scripts/ctf.py missing): $Dir"
+        throw "source is missing scripts/ctf.py: $Dir"
     }
-    if (-not (Select-String -LiteralPath $ctf -Pattern '^VERSION = "1\.0"\s*$' -Quiet)) {
-        throw "source is not v1.0 (unexpected version): $Dir"
+    $skillText = Get-Content -LiteralPath $skill -Raw
+    $skillMatch = [regex]::Match($skillText, '(?m)^\s*version:\s*"?(\d+\.\d+\.\d+)"?\s*$')
+    if (-not $skillMatch.Success) {
+        throw "source SKILL.md has no semver version: $Dir"
+    }
+    $ctfText = Get-Content -LiteralPath $ctf -Raw
+    $ctfMatch = [regex]::Match($ctfText, '(?m)^VERSION = "(\d+\.\d+\.\d+)"\s*$')
+    if (-not $ctfMatch.Success) {
+        throw "source scripts/ctf.py has no semver VERSION: $Dir"
+    }
+    $skillVer = $skillMatch.Groups[1].Value
+    $ctfVer = $ctfMatch.Groups[1].Value
+    if ($skillVer -ne $ctfVer) {
+        throw "source version mismatch (SKILL.md $skillVer vs ctf.py $ctfVer): $Dir"
     }
 }
 
@@ -110,6 +123,12 @@ function Copy-SkillTree([string]$From, [string]$To) {
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     Get-ChildItem -LiteralPath $To -Recurse -Force -File -Filter "*.pyc" -ErrorAction SilentlyContinue |
         Remove-Item -Force -ErrorAction SilentlyContinue
+    foreach ($rel in @("rust\sunshine-tool\target", "templates\rust-solver\target")) {
+        $build = Join-Path $To $rel
+        if (Test-Path -LiteralPath $build) {
+            Remove-Item -LiteralPath $build -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
 }
 
 function Remove-Obsolete([string]$Installed) {

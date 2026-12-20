@@ -1,6 +1,6 @@
 # Sunshine Security
 
-![version](https://img.shields.io/badge/version-1.0-blue)
+![version](https://img.shields.io/badge/version-1.2.0-blue)
 ![python](https://img.shields.io/badge/python-3.10%2B-3776AB)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
@@ -15,6 +15,7 @@ A one-door cybersecurity skill: the original CTF mode + a Security Library, file
 - **7 playbooks**: Web, Reverse, Crypto, Forensics, Pwn, Misc, Mobile — read only the category you need.
 - **Real web work**: use curl / a browser / an exploit script against the target URL.
 - **Optional browser automation**: `scripts/browser_auto.py` (Playwright) drives JS-heavy pages - login flows, uploads, request logging - and never submits flags.
+- **Optional Rust helper**: `rust/sunshine-tool` (zero-dependency strings/entropy/hexdump) plus a Rust solver guide in `references/rust.md` for compute-heavy work or native binaries.
 - **English-first writeups**: a required structure written from real evidence, not memory. Thai is available when the user explicitly asks for it.
 - **Auto-learned lessons**: 0–3 genuinely new lessons are saved automatically after solving/parking directly into the skill's auto-lessons file after strict validation; sensitive content is rejected.
 
@@ -113,6 +114,19 @@ python <skill-dir>/scripts/ctf.py flag --challenge ./challenges/001_login --valu
 python <skill-dir>/scripts/ctf.py writeup --challenge ./challenges/001_login
 ```
 
+## Rust helper (optional)
+
+`rust/sunshine-tool` (zero dependencies) adds fast `strings`, `entropy`, and
+`hexdump` for large binaries, and `templates/rust-solver/` is a starter Cargo
+project for compute-heavy challenges:
+
+```bash
+cargo build --release --manifest-path <skill-dir>/rust/sunshine-tool/Cargo.toml
+```
+
+See `references/rust.md` for when Rust is worth it, crate picks per task, and
+build notes. The skill works without Rust installed.
+
 ## CTFd (opt-in)
 
 CTFd does not run automatically; you must configure it and confirm every submission:
@@ -180,9 +194,14 @@ python <skill-dir>/scripts/ctf.py learn --list --search "web"
 ```bash
 python -m unittest discover -s tests -p "test_*.py" -v
 python scripts/skill_lint.py --strict
+cargo test --manifest-path rust/sunshine-tool/Cargo.toml
 powershell -ExecutionPolicy Bypass -File tests/test_install.ps1
 bash tests/test_install.sh
 ```
+
+On Windows without the MSVC linker, use
+`cargo +stable-x86_64-pc-windows-gnu test --manifest-path rust/sunshine-tool/Cargo.toml`
+(see `references/rust.md`).
 
 Core structure: `scripts/ctf.py` (front door) + `scripts/plan.py` (PLAN/STATE/budget engine) + `references/` (playbooks, lessons, templates)
 

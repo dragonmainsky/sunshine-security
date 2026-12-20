@@ -9,6 +9,9 @@ venv/
 .env
 .env.*
 
+# Rust build output
+target/
+
 # CTF artifacts (never commit fetched challenges, flags, private writeups)
 challenges/
 writeups/private/

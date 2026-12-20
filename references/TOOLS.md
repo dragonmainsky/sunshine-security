@@ -4,7 +4,7 @@
 > `★` = must have before the event / not having it puts you at a disadvantage.
 > Lessons/real cases are not in this file — see [[references/lessons/README|references/lessons/README.md]] and the category playbook.
 
-**Index:** [0 Base](#0-base--general) · [1 Web](#1-web-exploitation) · [2 Reverse](#2-reverse-engineering) · [3 Crypto](#3-cryptography) · [4 Forensics](#4-forensics) · [5 Pwn](#5-binary-exploitation--pwn) · [6 Misc](#6-misc--osint) · [7 Mobile](#7-mobile--apk) · [Install](#one-shot-install-kaliubuntu) · [Bookmarks](#bookmarks-no-install)
+**Index:** [0 Base](#0-base--general) · [1 Web](#1-web-exploitation) · [2 Reverse](#2-reverse-engineering) · [3 Crypto](#3-cryptography) · [4 Forensics](#4-forensics) · [5 Pwn](#5-binary-exploitation--pwn) · [6 Misc](#6-misc--osint) · [7 Mobile](#7-mobile--apk) · [8 Rust](#8-rust-optional) · [Install](#one-shot-install-kaliubuntu) · [Bookmarks](#bookmarks-no-install)
 
 ## 0. Base / General
 
@@ -151,6 +151,13 @@ checksec --file=./pwn; cyclic 200 > in; ./pwn < in; dmesg | tail
 - Static: `jadx` / `apktool d`, `grep -r "hmac\|SEAL\|pity"`
 - Dynamic: `adb install`, `frida -U -f pkg -l hook.js --no-pause`, `objection explore`
 - Save: `shared_preferences` xml, HMAC recompute
+
+## 8. Rust (optional)
+
+- `rust/sunshine-tool` — zero-dependency binary triage: `strings` (ASCII + UTF-16LE, `--match`), `entropy` (`--block-size`), `hexdump` (`--offset`, `--length`). Guide: [[references/rust|references/rust.md]].
+- Fast solvers: copy `templates/rust-solver/` (or `cargo new --bin`); crates: `rayon`, `num-bigint`/`rug`, RustCrypto, `reqwest`/`tokio`, `goblin`, `iced-x86`, `wasmparser`.
+- Build the helper with `cargo build --release --manifest-path rust/sunshine-tool/Cargo.toml`; optional — the skill works fine without a Rust toolchain.
+- Windows without the MSVC linker: `rustup toolchain install stable-x86_64-pc-windows-gnu`, then prefix cargo commands with `cargo +stable-x86_64-pc-windows-gnu`.
 
 ## One-shot install (Kali/Ubuntu)
 

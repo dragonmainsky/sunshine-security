@@ -1,0 +1,15 @@
+[package]
+name = "sunshine-tool"
+version = "1.2.0"
+edition = "2021"
+description = "Fast binary triage helper for the sunshine-security skill"
+license = "MIT"
+
+[[bin]]
+name = "sunshine-tool"
+path = "src/main.rs"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"

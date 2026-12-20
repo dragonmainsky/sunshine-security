@@ -257,8 +257,9 @@ def check_privacy():
         err("privacy check could not import ctf.py: %s" % exc)
         return
     # tests/ holds intentional fake secrets as fixtures
-    skip = {".git", ".obsidian", "__pycache__", "tests"}
-    exts = {".md", ".py", ".sh", ".ps1", ".json", ".txt", ".vbs"}
+    skip = {".git", ".obsidian", "__pycache__", "tests", "target"}
+    exts = {".md", ".py", ".rs", ".toml", ".sh", ".ps1", ".json", ".txt",
+            ".vbs"}
     secret_checks = (
         ("an email address", ctf.EMAIL_RE),
         ("a private key", ctf.PRIVATE_KEY_RE),

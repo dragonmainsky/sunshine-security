@@ -7,9 +7,15 @@ export CTF_BACKUP_DIR="$tmp/backups"
 export SUNSHINE_SECURITY_HOME="$tmp/home"
 
 cp -R "$root" "$tmp/src"
+rm -rf "$tmp/src/rust/sunshine-tool/target"
+mkdir -p "$tmp/src/rust/sunshine-tool/target"
+echo junk > "$tmp/src/rust/sunshine-tool/target/junk.bin"
 "$tmp/src/install.sh" --source "$tmp/src" --dest "$tmp/skills" --no-requests --yes
 test -f "$tmp/skills/sunshine-security/SKILL.md"
 test -f "$tmp/skills/sunshine-security/scripts/ctf.py"
+test -f "$tmp/skills/sunshine-security/rust/sunshine-tool/Cargo.toml"
+test -f "$tmp/skills/sunshine-security/templates/rust-solver/Cargo.toml"
+test ! -d "$tmp/skills/sunshine-security/rust/sunshine-tool/target"
 test ! -d "$tmp/skills/sunshine-security/tests"
 
 echo old > "$tmp/skills/sunshine-security/scripts/fetch_ctf.py"

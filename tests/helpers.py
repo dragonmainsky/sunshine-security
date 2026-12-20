@@ -14,7 +14,7 @@ def copy_skill(dst: Path) -> Path:
     shutil.copytree(
         ROOT, dst,
         ignore=shutil.ignore_patterns(
-            ".git", ".superpowers", ".obsidian", "__pycache__"))
+            ".git", ".superpowers", ".obsidian", "__pycache__", "target"))
     return dst / "scripts" / "ctf.py"
 
 

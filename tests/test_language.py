@@ -5,7 +5,7 @@ from pathlib import Path
 from tests.helpers import ROOT
 
 THAI = re.compile(r"[\u0E00-\u0E7F]")
-SKIP_PARTS = {".git", ".superpowers", "__pycache__", "docs"}
+SKIP_PARTS = {".git", ".superpowers", "__pycache__", "docs", "target"}
 
 
 class LanguageTests(unittest.TestCase):
@@ -16,7 +16,8 @@ class LanguageTests(unittest.TestCase):
                 continue
             if any(part in SKIP_PARTS for part in path.parts):
                 continue
-            if path.suffix not in {".md", ".py", ".ps1", ".sh", ".json", ".txt"}:
+            if path.suffix not in {".md", ".py", ".ps1", ".rs", ".sh", ".json",
+                                   ".toml", ".txt"}:
                 continue
             text = path.read_text(encoding="utf-8", errors="ignore")
             if THAI.search(text):

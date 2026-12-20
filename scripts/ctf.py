@@ -24,7 +24,7 @@ if sys.platform == "win32":
 
 ROOT = Path(__file__).resolve().parent.parent
 PLAN = ROOT / "scripts" / "plan.py"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 FLAG_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9_]{1,24}\{[^}\n]{3,100}\}")
 GENERIC_FLAG_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{1,24}\{[^{}\r\n]+\}$")
 PLAN_DOC_RE = re.compile(r"<!-- plan: (\{.*?\}) -->", re.S)
@@ -41,7 +41,7 @@ EMAIL_RE = re.compile(
     r"(?i)\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 IPV4_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 IPV6_RE = re.compile(
-    r"(?i)(?<![0-9a-f:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?![0-9a-f:])")
+    r"(?i)(?<![0-9a-z_:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?![0-9a-z_:])")
 PRIVATE_KEY_RE = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
 AKIA_RE = re.compile(r"\bAKIA[0-9A-Z]{16}\b")
 GH_TOKEN_RE = re.compile(

@@ -67,5 +67,21 @@ class CoreTests(unittest.TestCase):
         self.assertIn("Security Library: choose domain", r.stdout)
 
 
+class PrivacyIpTests(unittest.TestCase):
+    def test_rust_module_paths_are_not_ipv6_addresses(self):
+        from scripts import ctf as ctf_mod
+        for text in ("std::fs::read", "std::io::Read",
+                     "std::process::exit", "rust::solver"):
+            self.assertIsNone(ctf_mod.non_loopback_ip(text), text)
+
+    def test_real_ipv6_and_ipv4_are_still_detected(self):
+        from scripts import ctf as ctf_mod
+        self.assertEqual(ctf_mod.non_loopback_ip("addr 203.0.113.9"),
+                         "203.0.113.9")
+        self.assertEqual(ctf_mod.non_loopback_ip("addr dead::beef"),
+                         "dead::beef")
+        self.assertIsNone(ctf_mod.non_loopback_ip("127.0.0.1 and ::1"))
+
+
 if __name__ == "__main__":
     unittest.main()

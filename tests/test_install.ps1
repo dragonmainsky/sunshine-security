@@ -10,6 +10,12 @@ try {
     $env:SUNSHINE_SECURITY_HOME = Join-Path $tmp "home"
     $src = Join-Path $tmp "src"
     Copy-Item -Recurse $root $src
+    $srcTarget = Join-Path $src "rust\sunshine-tool\target"
+    if (Test-Path -LiteralPath $srcTarget) {
+        Remove-Item -LiteralPath $srcTarget -Recurse -Force
+    }
+    New-Item -ItemType Directory -Path $srcTarget -Force | Out-Null
+    Set-Content -Path (Join-Path $srcTarget "junk.bin") -Value "junk"
     $dest = Join-Path $tmp "skills"
     & powershell -ExecutionPolicy Bypass -File "$src\install.ps1" `
         -Source $src -Dest $dest -NoRequests -Yes
@@ -17,6 +23,9 @@ try {
     $installed = Join-Path $dest "sunshine-security"
     Assert (Test-Path "$installed\SKILL.md") "SKILL.md not installed"
     Assert (Test-Path "$installed\scripts\ctf.py") "ctf.py not installed"
+    Assert (Test-Path "$installed\rust\sunshine-tool\Cargo.toml") "rust helper not installed"
+    Assert (Test-Path "$installed\templates\rust-solver\Cargo.toml") "rust template not installed"
+    Assert (-not (Test-Path "$installed\rust\sunshine-tool\target")) "rust target should not be installed"
     Assert (-not (Test-Path "$installed\tests")) "tests should not be installed"
 
     # obsolete file injection -> upgrade must remove it

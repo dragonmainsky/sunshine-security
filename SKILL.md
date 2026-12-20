@@ -6,7 +6,7 @@ compatibility: claude, claude-code, chatgpt, codex, opencode
 metadata:
   author: sunshine
   language: en
-  version: "1.3.0"
+  version: "1.3.1"
 ---
 
 # Sunshine Security v1

@@ -66,11 +66,11 @@ Actions run in order: `fill:<sel>=<value>`, `click:<sel>`, `upload:<sel>=<path>`
 
 ## Auto Lessons
 
-- After LFI-to-RCE, read files outside open_basedir via the spawned shell (open_basedir restricts PHP file functions, not OS-level commands)
-- Monsta FTP returns Session Ended right after login -> send a matching Referer and fold the target action into the login POST when cross-request sessions do not persist
 - Struts2 .action app -> test redirect:${7*7} in a parameter name; Location: /49 proves S2-016 OGNL injection
 - OGNL static access blocked -> prepend #_memberAccess=@ognl.OgnlContext@DEFAULT_MEMBER_ACCESS to re-enable Runtime/ProcessBuilder on pre-2.3.15 Struts2
 - Command output in a 302-only response -> exfiltrate via addHeader with base64 of the process output
 - Apache traversal testing -> try both /cgi-bin/ and /icons/ with .%2e segments; one alias may return 500 while the other serves files
 - Portal page names a config root -> path-traverse to app.conf, .env and sibling secret files instead of fuzzing the app blindly
 - MSSQL on a custom port with leaked creds -> EXEC sp_linkedservers, then EXEC ('query') AT <link> to dump internal databases not reachable directly
+- Error message says the User-Agent is wrong and an HTML comment leaks an expected value -> resend with that exact User-Agent and watch for the next chained header check
+- Header check says you did not come from the named site -> send the bare hostname as the Referer value; a full URL with scheme was rejected, suggesting an exact string comparison
